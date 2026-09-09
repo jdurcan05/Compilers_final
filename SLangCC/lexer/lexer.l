@@ -1,8 +1,3 @@
-TODO
-- multi line Comments
-- all tokens in the parser.y (terminal tokens only)
-
-
 %{
 #include <string>
 #include <string.h>
@@ -11,6 +6,10 @@ TODO
 
 #include "../parser/parser.tab.h"
 #include "../shared/error/error.h"
+
+void error(){
+    Error::lexer()
+}
 
 #define YY_USER_ACTION \
     yylloc.first_line = yylineno; \
@@ -73,7 +72,7 @@ DECIMAL     {DIGITS}"."{DIGITS}*|{DIGITS}*"."{DIGITS}
 "int"       { return T_INT; }
 "double"    { return T_DOUBLE; }
 "boolean"   { return T_BOOLEAN; } 
-"char"      { return T_CHARACTER; }
+"character"      { return T_CHARACTER; }
 "string"    { return T_STRING; }
 "void"      { return T_VOID; }
 
@@ -88,7 +87,7 @@ DECIMAL     {DIGITS}"."{DIGITS}*|{DIGITS}*"."{DIGITS}
     /* Identifiers */
 "if"        { return T_IF; }
 "else"      { return T_ELSE; }
-"else if"   { return T_ELSEIF; }
+"elseif"   { return T_ELSEIF; }
 "exit"      { return T_EXIT; }
 "print"     { return T_PRINT; }
 "true"      { return T_TRUE; }
