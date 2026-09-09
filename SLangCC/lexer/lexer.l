@@ -7,8 +7,13 @@
 #include "../parser/parser.tab.h"
 #include "../shared/error/error.h"
 
+
+
 void error(){
-    Error::lexer()
+    std::string message = std::string("illegal character '") + yytext + "'";
+    Error::lexer(
+        message, 
+        yylineno);
 }
 
 #define YY_USER_ACTION \
