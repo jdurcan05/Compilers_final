@@ -1,3 +1,8 @@
+TODO
+- multi line Comments
+- all tokens in the parser.y (terminal tokens only)
+
+
 %{
 #include <string>
 #include <string.h>
@@ -18,29 +23,90 @@
     /* yylineno every time the scanner matches a newline character (\n). */
 %option yylineno
 
+DIGIT       [0-9]
+DIGITS      {DIGIT}+
+LETTER      [A-Za-z_]
+LETTERS     {LETTER}+
+ID          {LETTER}({LETTER}|{DIGIT})*
+WHITESPACE  [ ]
+CHARACTER   \'[^\']\'
+STRING      \"[^\"]*\"
+DECIMAL     {DIGITS}"."{DIGITS}*|{DIGITS}*"."{DIGITS}
+
 %%
     /* Whitespace */
-[ \t\n]+         ;
+[ \t\n\r]+         ;
 
     /* Comments */
+"#"[^\n]*      ; /* Ignore */
+"#{"[^"}#"]*       ;
 
     /* Compound operators */
+"+="        { return T_PLUS_ASSIGN; }
+"-="        { return T_MINUS_ASSIGN; }
+"++"        { return T_INCREMENT; }
+"--"        { return T_DECREMENT; }
+"&&"        { return T_AND; }
+"||"        { return T_OR; }
+"!"         { return T_NOT; }
 
     /* Arithmetic operators */
+"+"     { return T_PLUS; }
+"-"     { return T_MINUS; }
+"*"     { return T_TIMES; }
+"/"     { return T_DIVIDE; }
 
     /* Delimiters */
+";"     { return T_SEMICOLON; }
+","     { return T_COMMA; }
 
     /* Assignment and comparison operators */
+"<"             { return T_LESS; }
+">"             { return T_GREATER; }
+"<="            { return T_LESS_EQUAL; }
+">="            { return T_GREATER_EQUAL; }
+"=="            { return T_EQUAL; }
+"!="            { return T_NOT_EQUAL; }
+"="             { return T_ASSIGN; }
 
     /* Types */
+"int"       { return T_INT; }
+"double"    { return T_DOUBLE; }
+"boolean"   { return T_BOOLEAN; } 
+"char"      { return T_CHARACTER; }
+"string"    { return T_STRING; }
+"void"      { return T_VOID; }
 
     /* Control flow and built-ins */
+"("             { return T_LPAREN; }
+")"             { return T_RPAREN; }
+"{"             { return T_LBRACE; }
+"}"             { return T_RBRACE; }
+"["             { return T_LBRACKET; }
+"]"             { return T_RBRACKET; }
 
     /* Identifiers */
+"if"        { return T_IF; }
+"else"      { return T_ELSE; }
+"else if"   { return T_ELSEIF; }
+"exit"      { return T_EXIT; }
+"print"     { return T_PRINT; }
+"true"      { return T_TRUE; }
+"false"     { return T_FALSE; }
+"for"       { return T_FOR; }
+"while"     { return T_WHILE; }
+"continue"  { return T_CONTINUE; }
+"break"     { return T_BREAK; }
+"return"    { return T_RETURN; }
 
     /* Literals */
-
+{DECIMAL}       { return T_DECIMAL_LITERAL; }
+{DIGITS}        { return T_INT_LITERAL; }
+{CHARACTER}     { return T_CHARACTER_LITERAL; }
+{STRING}        { return T_STRING_LITERAL; }
+{ID}            { return T_ID; }
     /* Invalid input */
+. { error(); }
 
 %%
 
