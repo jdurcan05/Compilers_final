@@ -33,13 +33,15 @@ LETTER      [A-Za-z_]
 LETTERS     {LETTER}+
 ID          {LETTER}({LETTER}|{DIGIT})*
 WHITESPACE  [ ]
-Please make actual backslash logic and not just ORs
-CHARACTER   \'([^\']?|"\\n"|"\\t"|"\\\'"|"\\\\")\'
+/*Please make actual backslash logic and not just ORs*/
+CHARACTER   \'((\\?[^\']?|\\'))\'
 STRING      \"([^(\"|\n)]*|\\\"|\\\\)*\"
 DECIMAL     {DIGITS}+"."{DIGITS}+
 
 /*Too Fly */
-/*DECIMAL     {DIGITS}"."{DIGITS}*|{DIGITS}*"."{DIGITS} */
+/*DECIMAL     {DIGITS}"."{DIGITS}*|{DIGITS}*"."{DIGITS} 
+CHARACTER   \'([^\']?|"\\n"|"\\t"|"\\\'"|"\\\\")\'
+*/
 
 %%
     /* Whitespace */
