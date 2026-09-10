@@ -45,11 +45,11 @@ CHARACTER   \'([^\']?|"\\n"|"\\t"|"\\\'"|"\\\\")\'
 
 %%
     /* Whitespace */
-[ \t\n\r]+         ;
+[ \t\n]+         ;
 
     /* Comments */
+"#{"[^}#]*"}#"   ;
 "#"[^\n]*      ; /* Ignore */
-"#{"[^"}#"]*       ;
 
     /* Compound operators */
 "+="        { return T_PLUS_ASSIGN; }
