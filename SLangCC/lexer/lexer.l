@@ -7,6 +7,16 @@
 #include "../parser/parser.tab.h"
 #include "../shared/error/error.h"
 
+static char *copyText(const char *text) {
+    const size_t length = strlen(text) + 1;
+    char *copy = static_cast<char *>(malloc(length));
+    if (copy == nullptr) {
+        fputs("Lexer error: unable to allocate token value\n", stderr);
+        exit(EXIT_FAILURE);
+    }
+    memcpy(copy, text, length);
+    return copy;
+}
 
 
 void error(){
@@ -110,11 +120,11 @@ CHARACTER   \'([^\']?|"\\n"|"\\t"|"\\\'"|"\\\\")\'
 "return"    { return T_RETURN; }
 
     /* Literals */
-{DECIMAL}       { return T_DECIMAL_LITERAL; }
-{DIGITS}        { return T_INT_LITERAL; }
-{CHARACTER}     { return T_CHARACTER_LITERAL; }
-{STRING}        { return T_STRING_LITERAL; }
-{ID}            { return T_ID; }
+{DECIMAL}       { yylval.fval = atof(yytext); return T_DECIMAL_LITERAL; }
+{DIGITS}        { yylval.ival = atoi(yytext); return T_INT_LITERAL; }
+{CHARACTER}     { yylval.sval = copyText(yytext); return T_CHARACTER_LITERAL; }
+{STRING}        { yylval.sval = copyText(yytext); return T_STRING_LITERAL; }
+{ID}            { yylval.sval = copyText(yytext); return T_ID; }
     /* Invalid input */
 . { error(); }
 
