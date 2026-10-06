@@ -59,7 +59,6 @@ char *makeUnaryExpression(const char *op, const char *value) {
 %token T_COMMA
 %token T_ASSIGN
 %token T_LESS
-%token T_INT
 %token T_IF
 %token T_ELSE
 %token T_WHILE
@@ -103,15 +102,15 @@ statement
       }
     | while_statement 
       {
-        std::cout << "while statement" << std:endl;
+        std::cout << "while statement" << std::endl;
       }
     | return_statement 
       { 
-        std::cout << "return statement" << std:endl;
+        std::cout << "return statement" << std::endl;
       }
     | block 
       {
-        std::cout << "block statement" << std:endl;
+        std::cout << "block statement" << std::endl;
       }
     ;
 
@@ -136,7 +135,7 @@ declaration_item
       }
     | T_ID T_ASSIGN expression
       {
-          '// COMPLETE ME'
+          std::cout << "declared variable: " << $1 << "=" << $3 << std::endl;
 
           std::free($1);
           std::free($3);
@@ -161,7 +160,7 @@ if_statement
       }
     | T_IF T_LPAREN expression T_RPAREN statement T_ELSE statement
       {
-          // COMPLETE ME
+          std::cout << "if-else condition uses $3 = " << $3 << std::endl;
 
           std::free($3);
       }
@@ -170,7 +169,7 @@ if_statement
 while_statement
     : T_WHILE T_LPAREN expression T_RPAREN statement
       {
-          // COMPLETE ME
+          std::cout << "while condition uses $3 = " << $3 << std::endl;
 
           std::free($3);
       }
@@ -199,14 +198,14 @@ expression
       }
     | expression T_LESS expression
       {
-          // COMPLETE ME
+          $$ = makeBinaryExpression($1, "<", $3);
 
           std::free($1);
           std::free($3);
       }
     | T_MINUS expression %prec UMINUS
       {
-          $$ = makeUnaryExpression('-', $2)
+          $$ = makeUnaryExpression("-", $2);
           
           std::free($2);
       }
