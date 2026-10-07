@@ -241,7 +241,7 @@ specific position without destroying that child inside the method.
 This leaves the Node alive. Usage needs to assume that you can free the node and all child node memory at a later time.
  */
 void Node::removeChild(size_t index){
-    if(index>0 && index<this->children.size()){
+    if(index < this->children.size()){
         this->children.erase(this->children.begin() + index);
     }
     else{
@@ -259,7 +259,7 @@ Node* Node::replaceChild(size_t index, Node* child){
         return nullptr;
     }
 
-    if(index > 0 && index < this->children.size()){
+    if(index < this->children.size()){
         Node* myNode = this->children[index];
         this->children[index] = child;
         return myNode;
