@@ -22,11 +22,274 @@ Node::Node(const std::string& kind, Node* child, int line)
     this->semanticType = "";
 
     // Initialize unused fields to default values.
+    this->stringValue = "";
     this->intValue = 0;
     this->doubleValue = 0.0;
     this->charValue = '\0';
     this->boolValue = false;
 }
+
+/**
+Use this overload for structural nodes that have no payload and no initial child,
+ such as `BreakStatement`, `ContinueStatement`, or an empty list/wrapper node.
+
+    This overload is used for nodes such as empty lists and statements that carry 
+ neither a value nor an initial child. 
+ */
+Node::Node(const std::string& kind, int line){
+    this->kind = kind;
+    this->valueType = ValueType::None;
+
+    this->line = line;
+    this->semanticType = "";
+
+    // Initialize unused fields to default values.
+    this->stringValue = "";
+    this->intValue = 0;
+    this->doubleValue = 0.0;
+    this->charValue = '\0';
+    this->boolValue = false;
+}
+/**
+Use this overload when a node stores textual information but does not receive 
+a child during construction. Examples include identifiers, type names, 
+function or variable names, and operator nodes whose operands will be 
+appended afterward.
+
+This is the only textual-payload constructor. Fixed text in
+ parser actions must therefore be passed explicitly
+  as `std::string`, while lexer-owned text must be copied or decoded before 
+  its token buffer is freed.
+ */
+Node::Node(const std::string& kind, const std::string& value, int line){
+    this->kind = kind;
+    this->valueType = ValueType::String;
+
+    this->line = line;
+    this->semanticType = "";
+
+    this->stringValue = value;
+    this->intValue = 0;
+    this->doubleValue = 0.0;
+    this->charValue = '\0';
+    this->boolValue = false;
+}
+
+/**
+Use this overload for nodes whose payload is an integer, 
+primarily `IntLiteral` nodes and integer array-size values.
+
+A value of zero is still an active integer payload. */
+Node::Node(const std::string& kind, int value, int line){
+    this->kind = kind;
+    this->valueType = ValueType::Int;
+
+    this->line = line;
+    this->semanticType = "";
+
+    this->stringValue = "";
+    this->intValue = value;
+    this->doubleValue = 0.0;
+    this->charValue = '\0';
+    this->boolValue = false;
+}
+
+/**
+Use this overload for nodes whose payload is a floating-point value, 
+primarily `DecimalLiteral` nodes.
+
+A value of `0.0` is still an active double payload.
+ */
+Node::Node(const std::string& kind, double value, int line){
+    this->kind = kind;
+    this->valueType = ValueType::Double;
+
+    this->line = line;
+    this->semanticType = "";
+
+    this->stringValue = "";
+    this->intValue = 0;
+    this->doubleValue = value;
+    this->charValue = '\0';
+    this->boolValue = false;
+}
+
+/**
+Use this overload for `CharacterLiteral` nodes after the parser 
+has removed quotes and decoded any escape sequence.
+
+The null character is permitted as an active character payload.
+*/
+Node::Node(const std::string& kind, char value, int line){
+    this->kind = kind;
+    this->valueType = ValueType::Char;
+
+    this->line = line;
+    this->semanticType = "";
+
+    this->stringValue = "";
+    this->intValue = 0;
+    this->doubleValue = 0.0;
+    this->charValue = value;
+    this->boolValue = false;
+}
+
+/**
+Use this overload for `BooleanLiteral` nodes representing 
+the SLangCC values `true` and `false`.
+
+ `False` is an active boolean payload and must not be treated as no value.
+ */
+Node::Node(const std::string& kind, bool value, int line){
+    this->kind = kind;
+    this->valueType = ValueType::Bool;
+
+    this->line = line;
+    this->semanticType = "";
+
+    this->stringValue = "";
+    this->intValue = 0;
+    this->doubleValue = 0.0;
+    this->charValue = '\0';
+    this->boolValue = value;
+}
+
+/**
+Use this overload when a node needs both a textual 
+payload and one initial child. In this parser, prefix 
+and postfix increment/decrement nodes use it to store 
+the operator while owning the target expression.
+ */
+Node::Node(const std::string& kind, const std::string& value, Node* child, int line){
+    this->kind = kind;
+    this->valueType = ValueType::String;
+
+    this->line = line;
+    this->semanticType = "";
+
+    this->addChild(child);
+
+    this->stringValue = value;
+    this->intValue = 0;
+    this->doubleValue = 0.0;
+    this->charValue = '\0';
+    this->boolValue = false;
+
+}
+
+/**
+Use this overload for a structural node that begins with 
+two ordered children, such as an assignment target and value,
+ an array base and index, or a condition and body.
+ */
+Node::Node(const std::string& kind, Node* left, Node* right, int line){
+
+    this->kind = kind;
+    this->valueType = ValueType::None;
+
+    this->line = line;
+    this->semanticType = "";
+
+    this->addChild(left);
+    this->addChild(right);
+
+    this->stringValue = "";
+    this->intValue = 0;
+    this->doubleValue = 0.0;
+    this->charValue = '\0';
+    this->boolValue = false;
+}
+
+/**
+Use this overload for a structural node that naturally begins with 
+three ordered children. It avoids constructing an empty node and 
+then calling `addChild` three times.
+ */
+Node::Node(const std::string& kind, Node* a, Node* b, Node* c, int line){
+    this->kind = kind;
+    this->valueType = ValueType::None;
+
+    this->line = line;
+    this->semanticType = "";
+
+    this->addChild(a);
+    this->addChild(b);
+    this->addChild(c);
+
+    this->stringValue = "";
+    this->intValue = 0;
+    this->doubleValue = 0.0;
+    this->charValue = '\0';
+    this->boolValue = false;
+}
+
+/**
+Use this query when traversal, serialization, or validation needs
+ to know whether a node owns at least one child.
+ */
+bool Node::hasChildren() const{
+    if(this->children.size()>0){
+        return true;
+    }
+    return false;
+}
+
+/**
+Use this method when restructuring an AST requires detaching a child from a 
+specific position without destroying that child inside the method.
+
+This leaves the Node alive. Usage needs to assume that you can free the node and all child node memory at a later time.
+ */
+void Node::removeChild(size_t index){
+    if(index>0 && index<this->children.size()){
+        this->children.erase(this->children.begin() + index);
+    }
+    else{
+        std::cout << "Index invalid: " << index << std::endl;
+    }
+}
+
+/**
+Use this method when an AST transformation must substitute one 
+child while preserving its position and recovering the displaced subtree.
+ */
+Node* Node::replaceChild(size_t index, Node* child){
+    if (child == nullptr) {
+        std::cout << "Null Child" << std::endl;
+        return nullptr;
+    }
+
+    if(index > 0 && index < this->children.size()){
+        Node* myNode = this->children[index];
+        this->children[index] = child;
+        return myNode;
+    }
+    else{
+        std::cout << "Index invalid: " << index << std::endl;
+        return nullptr;
+    }
+}
+
+/**
+Use this setter during the later semantic-analysis phase to record
+ the inferred or declared SLangCC type of a node.
+
+ An empty string restores the unassigned semantic-type state reported
+  by the supplied `hasSemanticType`.
+
+*/
+void Node::setSemanticType(const std::string& type){
+    this->semanticType = type;
+}
+
+/**
+Use this setter when a compiler transformation or controlled 
+test needs to reclassify an existing AST node without rebuilding it.
+ */
+void Node::setKind(const std::string& kind){
+    this->kind = kind;
+}
+
 
 /** Deletes all descendant nodes owned by this node. */
 Node::~Node() {
