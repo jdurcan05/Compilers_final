@@ -201,31 +201,69 @@ program:
     ;
 
 external_list: 
-    external_list external_decl
+    external_list external_decl{
+        $$ = $1;
+        $$->addChild($2);
+    }
     | empty
+    {
+        $$ = new Node("ExternalList", 0, @0.first_line);
+    }
     ;
 
 external_decl:
     function_decl
+    {
+        $$ = $1;
+    }
     | statement
     ;
 
 function_decl: 
     type T_ID T_LPAREN param_list_opt T_RPAREN block
+    {
+        std::string name($2);
+        $$ = new Node("FunctionDeclaration", name, @1.first_line);
+        free($2);
+        $$->addChild($1);
+        $$->addChild($4);
+        $$->addChild($6);
+    }
     ;
 
 type: 
     T_INT
+    {
+        $$ = new Node("Type", std::string("int"), @1.first_line);
+    }
     | T_DOUBLE    
-    | T_BOOLEAN   
+    {
+        $$ = new Node("Type", std::string("double"), @1.first_line);
+    }
+    | T_BOOLEAN  
+    {
+        $$ = new Node("Type", std::string("boolean"), @1.first_line);
+    } 
     | T_CHARACTER 
-    | T_VOID      
-    | T_STRING    
+    {
+        $$ = new Node("Type", std::string("character"), @1.first_line);
+    }
+    | T_VOID
+    {
+        $$ = new Node("Type", std::string("void"), @1.first_line);
+    }      
+    | T_STRING   
+    {
+        $$ = new Node("Type", std::string("string"), @1.first_line);
+    } 
     ;
 
 param_list_opt: 
     param_list
     | empty
+    {
+        $$ = new Node("ParameterList", @0.first_line);
+    }
     ;
 
 param_list:
@@ -239,11 +277,17 @@ param:
 
 block:
     T_LBRACE statement_list T_RBRACE
+    {
+        $$ = new Node("Block", $2, @1.first_line);
+    }
 ;
 
 statement_list:
     statement_list statement
     | empty
+    {
+        $$ = new Node("StatementList", @0.first_line);
+    }
     ;
 
 statement: 
@@ -387,12 +431,29 @@ decrement_stmt:
 
 opvalue:
     T_ID
+    {
+        $$ = new Node("Identifier", std::string($1), @1.first_line);
+        free($1);
+    }
     | T_ID T_LBRACKET bracket_value T_RBRACKET
+    {
+        $$ = new Node("ArrayAccess", @1.first_line);
+        $$->addChild(new Node("Identifier", std::string($1), @1.first_line));
+        $$->addChild($3);
+        free($1);
+    }
   ;
 
 bracket_value:
     T_ID
+    {
+        $$ = new Node("Identifier", std::string($1), @1.first_line);
+        free($1);
+    }
     | T_INT_LITERAL
+    {
+        $$ = new Node("IntLiteral", $1, @1.first_line);
+    }
     ;
 
 paren_expression:
