@@ -463,19 +463,85 @@ paren_expression:
 
 expression: 
     expression T_OR expression
+    {
+        $$ = new Node("BinaryOp", std::string("||"),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_AND expression
+    {
+        $$ = new Node("BinaryOp", std::string("&&"),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_EQUAL expression
+    {
+        $$ = new Node("BinaryOp", std::string("=="),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_NOT_EQUAL expression
+    {
+        $$ = new Node("BinaryOp", std::string("!="),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_LESS expression
+    {
+        $$ = new Node("BinaryOp", std::string("<"),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_GREATER expression
+    {
+        $$ = new Node("BinaryOp", std::string(">"),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_LESS_EQUAL expression
+    {
+        $$ = new Node("BinaryOp", std::string("<="),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_GREATER_EQUAL expression
+    {
+        $$ = new Node("BinaryOp", std::string(">="),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_PLUS expression
+    {
+        $$ = new Node("BinaryOp", std::string("+"),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_MINUS expression
+    {
+        $$ = new Node("BinaryOp", std::string("-"),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_TIMES expression
+    {
+        $$ = new Node("BinaryOp", std::string("*"),@1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | expression T_DIVIDE expression
+    {
+        $$ = new Node("BinaryOp", std::string("/"), @1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | unary
+    {
+        $$ = $1;
+    }
     | call_stmt
+    {
+        $$ = $1;
+    }
     ;
 
 cast_expression:
@@ -498,13 +564,41 @@ unary:
 
 primary:
     opvalue 
+    {
+        $$ = $1;
+    }
     | T_INT_LITERAL
+    {
+        $$ = new Node("IntLiteral", $1, @1.first_line);
+    }
     | T_DECIMAL_LITERAL
+    {
+        $$ = new Node("DecimalLiteral", $1, @1.first_line);
+    }
     | T_STRING_LITERAL
+    {
+        std::string value = decodeQuotedLiteral($1);
+        $$ = new Node("StringLiteral", value, @1.first_line);
+        free($1);
+    }
     | T_CHARACTER_LITERAL
+    {
+        char value = decodeCharacterLiteral($1);
+        $$ = new Node("CharacterLiteral", value, @1.first_line);
+        free($1);
+    }
     | T_TRUE
+    {
+        $$ = new Node("BooleanLiteral", true, @1.first_line);
+    }
     | T_FALSE
+    {
+        $$ = new Node("BooleanLiteral", false, @1.first_line);
+    }
     | T_LPAREN expression T_RPAREN
+    {
+        $$ = $2;
+    }
     ;
 
 argument_list_opt:
