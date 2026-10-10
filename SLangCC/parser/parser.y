@@ -217,6 +217,10 @@ external_decl:
         $$ = $1;
     }
     | statement
+    {
+        Error::parser("All statements must be inside a function", @1.first_line);
+        YYERROR;
+    }
     ;
 
 function_decl: 
@@ -372,7 +376,13 @@ declarator:
 
 init_var:
     T_ASSIGN expression
+    {
+        $$ = new Node("Initializer", $2, @1.first_line);
+    }
     | T_ASSIGN cast_expression
+    {
+        $$ = new Node("Initializer", $2, @1.first_line);
+    }
     /* empty is a parsing error, as the compiler does not allow non-initialized variable */
     ;
   
