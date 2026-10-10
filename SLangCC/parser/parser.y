@@ -532,23 +532,82 @@ increment_stmt:
     T_INCREMENT opvalue
     {
         $$ = new Node("PreIncrement", std::string("++"), @1.first_line);
-        
+        $$->addChild($2);
     }
     | opvalue T_INCREMENT
+    {
+        $$ = new Node("PostIncrement", std::string("++"), @1.first_line);
+        $$->addChild($1);
+    }
     | T_INCREMENT paren_expression
+    {
+        if(!isIncrementDecrementTarget($2)){
+            Error::parser("Invalid Increment target", @1.first_line);
+            YYERROR;
+        }
+        $$ = new Node("PreIncrement", std::string("++"), @1.first_line);
+        $$->addChild($2); 
+    }
     | paren_expression T_INCREMENT
+    {
+        if(!isIncrementDecrementTarget($1)){
+            Error::parser("Invalid Increment target", @1.first_line);
+            YYERROR;
+        }
+        $$ = new Node("PostIncrement", std::string("++"), @1.first_line);
+        $$->addChild($1); 
+    }
     | T_LPAREN T_INCREMENT opvalue T_RPAREN
+    {
+        $$ = new Node("PreIncrement", std::string("++"), @1.first_line);
+        $$->addChild($3);
+    }
     | T_LPAREN opvalue T_INCREMENT T_RPAREN
+    {
+        $$ = new Node("PostIncrement", std::string("++"), @1.first_line);
+        $$->addChild($2);
+    }
     ;
 
 decrement_stmt:
     T_DECREMENT opvalue
+    {
+        $$ = new Node("PreIncrement", std::string("--"), @1.first_line);
+        $$->addChild($2);
+    }
     | opvalue T_DECREMENT
-    |
-    T_DECREMENT paren_expression
+    {
+        $$ = new Node("PostIncrement", std::string("--"), @1.first_line);
+        $$->addChild($1);
+    }
+    |T_DECREMENT paren_expression
+    {
+        if(!isIncrementDecrementTarget($2)){
+            Error::parser("Invalid Increment target", @1.first_line);
+            YYERROR;
+        }
+        $$ = new Node("PreIncrement", std::string("--"), @1.first_line);
+        $$->addChild($2); 
+    }
     | paren_expression T_DECREMENT
+    {
+        if(!isIncrementDecrementTarget($1)){
+            Error::parser("Invalid Increment target", @1.first_line);
+            YYERROR;
+        }
+        $$ = new Node("PostIncrement", std::string("--"), @1.first_line);
+        $$->addChild($1); 
+    }
     | T_LPAREN T_DECREMENT opvalue T_RPAREN
+    {
+        $$ = new Node("PreIncrement", std::string("--"), @1.first_line);
+        $$->addChild($3);
+    }
     | T_LPAREN opvalue T_DECREMENT T_RPAREN
+    {
+        $$ = new Node("PostIncrement", std::string("--"), @1.first_line);
+        $$->addChild($2);
+    }
     ;
 
 opvalue:
