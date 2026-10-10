@@ -546,20 +546,56 @@ expression:
 
 cast_expression:
     T_LPAREN type T_RPAREN cast_value
+    {
+        $$ = new Node("CastExpression", @1.first_line);
+        $$->addChild($2);
+        $$->addChild($4);
+    }
     ;
 
 cast_value:
     T_ID
+    {
+        std::string id($1);
+        $$ = new Node("Identifier", id, @1.first_line);
+        free($1);
+    }
     | T_INT_LITERAL
+    {
+        $$ = new Node("IntLiteral", $1, @1.first_line);
+    }
     | T_DECIMAL_LITERAL
+    {
+        $$ = new Node("DecimalLiteral", $1, @1.first_line);
+    }
     | T_CHARACTER_LITERAL
+    {
+        char value = decodeCharacterLiteral($1);
+        $$ = new Node("CharacterLiteral", value, @1.first_line);
+        free($1);
+    }
     ;
 
 unary:
     T_NOT unary
+    {
+        $$ = new Node("UnaryOp", std::string("!"), @1.first_line);
+        $$->addChild($2);
+    }
     | T_MINUS unary %prec UMINUS
+    {
+        $$ = new Node("UnaryOp", std::string("-"), @1.first_line);
+        $$->addChild($2);
+    }
     | T_PLUS unary %prec UPLUS
+    {
+        $$ = new Node("UnaryOp", std::string("+"), @1.first_line);
+        $$->addChild($2);
+    }
     | primary
+    {
+        $$ = $1;
+    }
     ;
 
 primary:
