@@ -260,6 +260,9 @@ type:
 
 param_list_opt: 
     param_list
+    {
+        $$ = $1;
+    }
     | empty
     {
         $$ = new Node("ParameterList", @0.first_line);
@@ -268,11 +271,25 @@ param_list_opt:
 
 param_list:
     param
+    {
+        $$ = new Node("ParameterList", @1.first_line);
+        $$->addChild($1);
+    }
     | param_list T_COMMA param
+    {
+        $$ = $1;
+        $$->addChild($3);
+    }
     ;
 
 param: 
     type T_ID
+    {
+        std::string name($2);
+        $$ = new Node("Parameter", name, @1.first_line);
+        free($2);
+        $$->addChild($1);
+    }
     ;
 
 block:
@@ -315,12 +332,32 @@ statement:
 
 declaration:
     type declarator_list
+    {
+        $$ = new Node("Declaration", @1.first_line);
+        $$->addChild($1);
+        $$->addChild($2);
+    }
     ;
 
 declarator_list:
     declarator
+    {
+        $$ = new Node("DeclaratorList", @1.first_line);
+        $$->addChild($1);
+    }
     | declarator_list T_COMMA declarator
+    {
+        $$ = $1;
+        $$->addChild($3);
+    }
     | T_ID T_LBRACKET bracket_value T_RBRACKET init_array
+    {
+        std::string name($1);
+        $$ = new Node("ArrayDeclarator", name, @1.first_line);
+        free($1);
+        $$->addChild($3);
+        $$->addChild($5);
+    }
     ;
 
 declarator:
