@@ -412,21 +412,54 @@ expression_list:
     
 assignment:
     opvalue T_ASSIGN expression
+    {
+        $$ = new Node("Assignment", $1,$3, @1.first_line);
+    }
     | opvalue T_PLUS_ASSIGN expression
+    {
+        std::string value("+=");
+        $$ = new Node("CompoundAssignment", value, @1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     | opvalue T_MINUS_ASSIGN expression
+    {
+        std::string value("-=");
+        $$ = new Node("CompoundAssignment", value, @1.first_line);
+        $$->addChild($1);
+        $$->addChild($3);
+    }
     ;
 
 return_stmt:
     T_RETURN expression
+    {
+        $$ = new Node("ReturnStatement", $2, @1.first_line);
+    }
     | T_RETURN
+    {
+        $$ = new Node("ReturnStatement", @1.first_line);
+    }
     ;
 
 print_stmt:
     T_PRINT T_LPAREN argument_list_opt T_RPAREN
+    {
+        $$ = new Node("PrintStatement", $3, @1.first_line);
+    }
     ;
 
 exit_stmt:
     T_EXIT T_LPAREN argument_list_opt T_RPAREN
+    {
+        if($3->getChildren().size() >1){
+            Error::parser("Can not have more than 1 argument", @1.first_line);
+            YYERROR;
+        }
+        else{
+            $$ = new Node("ExitStatement", $3, @1.first_line);
+        }
+    }
     ;
 
 if_stmt:
@@ -497,6 +530,10 @@ call_stmt:
 
 increment_stmt:
     T_INCREMENT opvalue
+    {
+        $$ = new Node("PreIncrement", std::string("++"), @1.first_line);
+        
+    }
     | opvalue T_INCREMENT
     | T_INCREMENT paren_expression
     | paren_expression T_INCREMENT
@@ -546,7 +583,13 @@ bracket_value:
 
 paren_expression:
     T_LPAREN expression T_RPAREN
+    {
+        $$ = new Node("ParenthesizedExpression", $2, @1.first_line);
+    }
     | T_LPAREN assignment T_RPAREN
+    {
+        $$ = $2;
+    }
     ;
 
 expression: 
