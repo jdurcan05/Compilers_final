@@ -284,6 +284,10 @@ block:
 
 statement_list:
     statement_list statement
+    {
+        $$ = $1;
+        $$->addChild($2);
+    }
     | empty
     {
         $$ = new Node("StatementList", @0.first_line);
@@ -321,6 +325,12 @@ declarator_list:
 
 declarator:
     T_ID init_var
+    {
+        std::string name($1);
+        $$ = new Node("Declarator", name, @1.first_line);
+        free($1);
+        $$->addChild($2);
+    }
     ;
 
 init_var:
@@ -331,12 +341,26 @@ init_var:
   
 init_array:
     T_ASSIGN T_LBRACE expression_list T_RBRACE
+    {
+        $$ = $3;
+    }
     | empty
+    {
+        $$ = nullptr;
+    }
     ;
 
 expression_list:
     expression
+    {
+        $$ = new Node("InitializationList", @1.first_line);
+        $$->addChild($1);
+    }
     | expression_list T_COMMA expression
+    {
+        $$ = $1;
+        $$->addChild($3);
+    }
     ;
     
 assignment:
@@ -364,7 +388,14 @@ if_stmt:
     
 elseif_list:
     elseif_list elseif_clause
+    {
+        $$ = new Node("ElseIfList", @1.first_line);
+        $$->addChild($2);
+    }
     | empty
+    {
+        $$ = nullptr;
+    }
     ;
 
 elseif_clause:
@@ -408,6 +439,13 @@ for_update_opt:
 
 call_stmt:
     T_ID T_LPAREN argument_list_opt T_RPAREN
+    {
+        $$ = new Node("CallStatement", @1.first_line);
+        std::string name($1);
+        $$->addChild(new Node("Identifier", name, @1.first_line));
+        free($1);
+        $$->addChild($3); 
+    }
     ;
 
 increment_stmt:
@@ -432,13 +470,15 @@ decrement_stmt:
 opvalue:
     T_ID
     {
-        $$ = new Node("Identifier", std::string($1), @1.first_line);
+        std::string name($1);
+        $$ = new Node("Identifier", name, @1.first_line);
         free($1);
     }
     | T_ID T_LBRACKET bracket_value T_RBRACKET
     {
         $$ = new Node("ArrayAccess", @1.first_line);
-        $$->addChild(new Node("Identifier", std::string($1), @1.first_line));
+        std::string name($1);
+        $$->addChild(new Node("Identifier", name, @1.first_line));
         $$->addChild($3);
         free($1);
     }
@@ -447,7 +487,8 @@ opvalue:
 bracket_value:
     T_ID
     {
-        $$ = new Node("Identifier", std::string($1), @1.first_line);
+        std::string name($1);
+        $$ = new Node("Identifier", name, @1.first_line);
         free($1);
     }
     | T_INT_LITERAL
@@ -639,12 +680,26 @@ primary:
 
 argument_list_opt:
     argument_list
+    {
+        $$ = $1;
+    }
     | empty
+    {
+        $$ = new Node("ArgumentList", @1.first_line);
+    }
     ;
 
 argument_list:
     expression
+    {
+        $$ = new Node("ArgumentList", @1.first_line);
+        $$->addChild($1);
+    }
     | argument_list T_COMMA expression
+    {
+        $$ = $1;
+        $$->addChild($3);
+    }
     ;
 
 empty:
