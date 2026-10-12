@@ -317,21 +317,70 @@ statement_list:
 
 statement: 
     declaration T_SEMICOLON 
+    {
+        $$ = $1;
+    }
     | assignment T_SEMICOLON
+    {
+        $$ = $1;
+    }
     | increment_stmt T_SEMICOLON
+    {
+        $$ = $1;
+    }
     | decrement_stmt T_SEMICOLON
+    {
+        $$ = $1;
+    }
     | call_stmt T_SEMICOLON
+    {
+        $$ = $1;
+    }
     | paren_expression T_SEMICOLON
+    {
+        $$ = $1;
+    }
     | return_stmt T_SEMICOLON
+    {
+        $$ = $1;
+    }
     | opvalue T_SEMICOLON
+    {
+        Error::parser("Standalone variable or array access.", @1.first_line);
+        YYERROR;
+    }
     | if_stmt
+    {
+        $$ = $1;
+    }
     | while_stmt
+    {
+        $$ = $1;
+    }
     | for_stmt
+    {
+        $$ = $1;
+    }
     | print_stmt T_SEMICOLON
+    {
+        $$ = $1;
+    }
     | exit_stmt T_SEMICOLON
+    {
+        $$ = $1;
+    }
     | T_CONTINUE T_SEMICOLON
+    {
+        $$ = new Node("ContinueStatement", @1.first_line);
+    }
     | T_BREAK T_SEMICOLON
+    {
+        $$ = new Node("BreakStatement", @1.first_line);
+    }
     | block
+    {
+        $$ = $1;
+    }
     ;
 
 declaration:
@@ -559,7 +608,7 @@ for_cond_opt:
     }
     | empty
     {
-        $$ = new Node("ForCondition", $1, @0.first_line);
+        $$ = new Node("ForCondition", @0.first_line);
     }
     ;
 
@@ -641,40 +690,40 @@ increment_stmt:
 decrement_stmt:
     T_DECREMENT opvalue
     {
-        $$ = new Node("PreIncrement", std::string("--"), @1.first_line);
+        $$ = new Node("PreDecrement", std::string("--"), @1.first_line);
         $$->addChild($2);
     }
     | opvalue T_DECREMENT
     {
-        $$ = new Node("PostIncrement", std::string("--"), @1.first_line);
+        $$ = new Node("PostDecrement", std::string("--"), @1.first_line);
         $$->addChild($1);
     }
     |T_DECREMENT paren_expression
     {
         if(!isIncrementDecrementTarget($2)){
-            Error::parser("Invalid Increment target", @1.first_line);
+            Error::parser("Invalid Decrement target", @1.first_line);
             YYERROR;
         }
-        $$ = new Node("PreIncrement", std::string("--"), @1.first_line);
+        $$ = new Node("PreDecrement", std::string("--"), @1.first_line);
         $$->addChild($2); 
     }
     | paren_expression T_DECREMENT
     {
         if(!isIncrementDecrementTarget($1)){
-            Error::parser("Invalid Increment target", @1.first_line);
+            Error::parser("Invalid Decrement target", @1.first_line);
             YYERROR;
         }
-        $$ = new Node("PostIncrement", std::string("--"), @1.first_line);
+        $$ = new Node("PostDecrement", std::string("--"), @1.first_line);
         $$->addChild($1); 
     }
     | T_LPAREN T_DECREMENT opvalue T_RPAREN
     {
-        $$ = new Node("PreIncrement", std::string("--"), @1.first_line);
+        $$ = new Node("PreDecrement", std::string("--"), @1.first_line);
         $$->addChild($3);
     }
     | T_LPAREN opvalue T_DECREMENT T_RPAREN
     {
-        $$ = new Node("PostIncrement", std::string("--"), @1.first_line);
+        $$ = new Node("PostDecrement", std::string("--"), @1.first_line);
         $$->addChild($2);
     }
     ;
