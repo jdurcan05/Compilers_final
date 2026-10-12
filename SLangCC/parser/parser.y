@@ -464,12 +464,26 @@ exit_stmt:
 
 if_stmt:
     T_IF T_LPAREN expression T_RPAREN block elseif_list else_opt
+    {
+        $$ = new Node("IfStatement", $3, $5, @1.first_line);
+        if($6){
+            $$->addChild($6);
+        }
+        if($7){
+            $$->addChild($7);
+        }
+    }
     ;
     
 elseif_list:
     elseif_list elseif_clause
     {
-        $$ = new Node("ElseIfList", @1.first_line);
+        if($1 == nullptr){
+            $$ = new Node("ElseIfList", @1.first_line);
+        }
+        else{
+            $$ = $1;
+        }
         $$->addChild($2);
     }
     | empty
@@ -480,41 +494,96 @@ elseif_list:
 
 elseif_clause:
     T_ELSEIF T_LPAREN expression T_RPAREN block
+    {
+        $$ = new Node("ElseIfClause", $3, $5, @1.first_line);
+    }
     ;
 
 else_opt:
     T_ELSE block
+    {
+        $$ = new Node("ElseClause", $2, @1.first_line);
+    }
     | empty
+    {
+        $$ = nullptr;
+    }
     ;
 
 while_stmt:
     T_WHILE T_LPAREN expression T_RPAREN block
+    {
+        $$ = new Node("WhileStatement", $3, $5, @1.first_line);
+    }
     ;
 
 for_stmt: 
     T_FOR T_LPAREN for_init_opt T_SEMICOLON for_cond_opt T_SEMICOLON for_update_opt T_RPAREN block
+    {
+        $$ = new Node("ForStatement",$3, $5, $7, @1.first_line);
+        $$->addChild($9);
+    }
     ;
 
 for_init_opt: 
     declaration
+    {
+        $$ = new Node("ForInit", $1, @1.first_line);
+    }
     | assignment
+    {
+        $$ = new Node("ForInit", $1, @1.first_line);
+    }
     | increment_stmt
+    {
+        $$ = new Node("ForInit", $1, @1.first_line);
+    }
     | decrement_stmt
+    {
+        $$ = new Node("ForInit", $1, @1.first_line);
+    }
     | expression
+    {
+        $$ = new Node("ForInit", $1, @1.first_line);
+    }
     | empty
+    {
+        $$ = new Node("ForInit", @0.first_line);
+    }
     ;
 
 for_cond_opt:
     expression
+    {
+        $$ = new Node("ForCondition", $1, @1.first_line);
+    }
     | empty
+    {
+        $$ = new Node("ForCondition", $1, @0.first_line);
+    }
     ;
 
 for_update_opt:
     assignment
+    {
+        $$ = new Node("ForUpdate", $1, @1.first_line);
+    }
     | increment_stmt
+    {
+        $$ = new Node("ForUpdate", $1, @1.first_line);
+    }
     | decrement_stmt
+    {
+        $$ = new Node("ForUpdate", $1, @1.first_line);
+    }
     | expression
+    {
+        $$ = new Node("ForUpdate", $1, @1.first_line);
+    }
     | empty 
+    {
+        $$ = new Node("ForUpdate", @0.first_line);
+    }
     ;
 
 call_stmt:
