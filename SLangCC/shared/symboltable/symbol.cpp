@@ -52,3 +52,49 @@ void Symbol::printSymbol() const {
     std::cout << "source line: " << this->line << std::endl;
     std::cout << "--------------------------" << std::endl;
 }
+
+Symbol::Symbol(Node* type, Node* decl){
+    const std::string& kind = decl->getKind();
+    this->name = decl->getStringValue();
+    this->type = type->getStringValue();
+    this->line = decl->getLine();
+
+    if(kind == "FunctionDeclaration"){
+        this->scope = this->name;
+        this->isFunction = true;
+        const auto& children = decl->getChildren();
+        const auto& params = children[1]->getChildren();
+
+        for(std::size_t i = 0; i<params.size(); i++){
+            Node* paramType = params[i]->getChildren()[0];
+            this->parameters.push_back(new Symbol(paramType, params[i]));
+        }
+
+        this->intValue = 0;
+        this->doubleValue = 0.0;
+        this->charValue = '';
+        this->boolValue = false;
+        this->stringValue = "";
+        this->arraySizeValue = 0;
+        this->arraySizeSymbol = nullptr;
+        this->arraySizeSymbolName = "";
+        this->isArray = false;
+    }
+    else if(kind == "Parameter"){
+        this->intValue = 0;
+        this->doubleValue = 0.0;
+        this->charValue = '';
+        this->boolValue = false;
+        this->stringValue = "";
+        this->arraySizeValue = 0;
+        this->arraySizeSymbol = nullptr;
+        this->arraySizeSymbolName = "";
+        this->isArray = false;
+        this->isFunction = false;
+        this->children = nullptr;
+        this->parameters = nullptr;
+    }
+    else if(kind == "Declarator"){
+        
+    }
+}
