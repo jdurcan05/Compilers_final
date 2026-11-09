@@ -72,7 +72,7 @@ Symbol::Symbol(Node* type, Node* decl){
 
         this->intValue = 0;
         this->doubleValue = 0.0;
-        this->charValue = '';
+        this->charValue = '\0';
         this->boolValue = false;
         this->stringValue = "";
         this->arraySizeValue = 0;
@@ -83,7 +83,7 @@ Symbol::Symbol(Node* type, Node* decl){
     else if(kind == "Parameter"){
         this->intValue = 0;
         this->doubleValue = 0.0;
-        this->charValue = '';
+        this->charValue = '\0';
         this->boolValue = false;
         this->stringValue = "";
         this->arraySizeValue = 0;
@@ -91,10 +91,56 @@ Symbol::Symbol(Node* type, Node* decl){
         this->arraySizeSymbolName = "";
         this->isArray = false;
         this->isFunction = false;
-        this->children = nullptr;
-        this->parameters = nullptr;
     }
     else if(kind == "Declarator"){
-        
+        Node* node = decl->getChildren()[0]->getChildren()[0];
+
+        this->intValue = 0;
+        this->doubleValue = 0.0;
+        this->charValue = '\0';
+        this->boolValue = false;
+        this->stringValue = "";
+
+        if(node->getKind() == "IntLiteral"){
+            this->intValue = node->getIntValue();
+        }
+        else if(node->getKind() == "DecimalLiteral"){
+            this->doubleValue = node->getDoubleValue();
+        }
+        else if(node->getKind() == "CharacterLiteral"){
+            this->charValue = node->getCharValue();
+        }
+        else if(node->getKind() == "StringLiteral"){
+            this->stringValue = node->getStringValue();
+        }
+        else if(node->getKind() == "BooleanLiteral"){
+            this->boolValue = node->getBoolValue();
+        }
+
+        this->arraySizeValue = 0;
+        this->arraySizeSymbol = nullptr;
+        this->arraySizeSymbolName = "";
+        this->isArray = false;
+        this->isFunction = false;
+    }
+    else if(kind == "ArrayDeclarator"){
+        this->isArray = true;
+        Node* node = decl->getChildren()[0];
+        if(node->getKind() == "IntLiteral"){
+            this->arraySizeValue = node->getIntValue();
+            this->arraySizeSymbol = nullptr;
+            this->arraySizeSymbolName = "";
+        }
+        else if(node->getKind() == "Identifier"){
+            this->arraySizeSymbol = nullptr;
+            this->arraySizeSymbolName = node->getStringValue();
+            this->arraySizeValue = 0;
+        }
+        this->intValue = 0;
+        this->doubleValue = 0.0;
+        this->charValue = '\0';
+        this->boolValue = false;
+        this->stringValue = "";
+        this->isFunction = false;
     }
 }
