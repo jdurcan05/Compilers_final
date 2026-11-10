@@ -35,18 +35,12 @@ SymbolTable::~SymbolTable(){
 }
 
 void SymbolTable::insertSymbol(const std::string& scope, int line, Symbol* symbol){
-    if(symbolTable.find(scope) != symbolTable.end()){
-        Error::semantic("Function is already declared.", line);
-        delete symbol;
-    }
-    else{
-        symbolTable[scope].push_back(symbol);
-    }
+    symbolTable[scope].push_back(symbol);
 }
 
 void SymbolTable::insertSymbol(const std::string& scope, Symbol* symbol){
     if(symbolTable.find(scope) == symbolTable.end()){
-        Error::semantic("Scope not found.", symbol->getLine());
+        Error::semantic("Symbol '" + symbol->getName() + "' already exists in scope '" + scope + "'.", symbol->getLine());
         delete symbol;
         return;
     }

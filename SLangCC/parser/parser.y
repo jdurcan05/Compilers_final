@@ -235,22 +235,31 @@ function_decl:
         $$->addChild($6);
 
         #ifdef PHASE_SEMANTIC
-            symbolTable.insertSymbol(name, @1.first_line, new Symbol($1, $$));
-            auto params = $$->getChildren()[1]->getChildren();
-            for(std::size_t i = 0; i<params.size(); i++){
-                Symbol* param = new Symbol(params[i]->getChildren()[0], params[i]);
-                param->updateScope(name);
-                symbolTable.insertSymbol(name, param);
+            bool duplicate = symbolTable.lookup(name, name, @1.first_line) != nullptr;
+            if(!duplicate){
+                symbolTable.insertSymbol(name, @1.first_line, new Symbol($1, $$));
+                auto params = $$->getChildren()[1]->getChildren();
+                for(std::size_t i = 0; i<params.size(); i++){
+                    Symbol* param = new Symbol(params[i]->getChildren()[0], params[i]);
+                    param->updateScope(name);
+                    symbolTable.insertSymbol(name, param);
+                }
+                while(!symbols.empty()){
+                    Symbol* sym = symbols.front();
+                    symbols.pop();
+                    sym->updateScope(name);
+                    if(sym->isArraySymbol() && sym->getArraySize() == 0){
+                        std::string symName = sym->getArraySizeSymbolName();
+                        const Symbol* symSize = symbolTable.lookup(name, symName, @1.first_line);
+                        sym->updateArraySizeSymbol(symSize);
+                    }
+                    symbolTable.insertSymbol(name, sym);
+                }
             }
-            while(!symbols.empty()){
-                Symbol* sym = symbols.front();
-                symbols.pop();
-                sym->updateScope(name);
-                symbolTable.insertSymbol(name, sym);
-                if(sym->isArraySymbol() && sym->getArraySize() == 0){
-                    std::string symName = sym->getArraySizeSymbolName();
-                    const Symbol* symSize = symbolTable.lookup(name, symName, @1.first_line);
-                    sym->updateArraySizeSymbol(symSize);
+            else{
+                Error::semantic("Function '" + name + "' already exists." , @1.first_line);
+                while(!symbols.empty()){
+                    symbols.pop();
                 }
             }
         #endif
