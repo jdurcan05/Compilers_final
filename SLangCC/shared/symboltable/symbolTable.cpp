@@ -21,3 +21,55 @@ void SymbolTable::printSymbolTable() const {
         }
     }
 }
+
+SymbolTable::SymbolTable(){
+
+}
+
+SymbolTable::~SymbolTable(){
+    for (auto& entry : symbolTable) {
+        for (Symbol* symbol : entry.second) {
+            delete symbol;
+        }
+    }
+}
+
+void SymbolTable::insertSymbol(const std::string& scope, int line, Symbol* symbol){
+    if(symbolTable.find(scope) != symbolTable.end()){
+        Error::semantic("Function is already declared.", line);
+        delete symbol;
+    }
+    else{
+        symbolTable[scope].push_back(symbol);
+    }
+}
+
+void SymbolTable::insertSymbol(const std::string& scope, Symbol* symbol){
+    if(symbolTable.find(scope) == symbolTable.end()){
+        Error::semantic("Scope not found.", symbol->getLine());
+        delete symbol;
+        return;
+    }
+
+    auto myScope = symbolTable[scope];
+    for(int i = 0; i<myScope.size(); i++){
+        if(myScope[i]->getName() == symbol->getName()){
+            Error::semantic("Symbol name already in scope.", symbol->getLine());
+            delete symbol;
+            return;
+        }
+    }
+    symbolTable[scope].push_back(symbol);
+}
+
+const Symbol* SymbolTable::lookup(const std::string& scope, const std::string& name, int line) const{
+    if(symbolTable.find(scope) == symbolTable.end()){
+        return nullptr;
+    }
+    for (Symbol* symbol : symbolTable.find(scope)->second) {
+        if(symbol->getName() == name){
+            return symbol;
+        }
+    }
+    return nullptr;
+}
