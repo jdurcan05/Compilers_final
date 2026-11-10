@@ -1,6 +1,6 @@
-#line 2 "lex.yy.c"
+#line 2 "../parser/lex.yy.c"
 
-#line 4 "lex.yy.c"
+#line 4 "../parser/lex.yy.c"
 
 #define  YY_INT_ALIGNED short int
 
@@ -598,7 +598,7 @@ void error(){
     yylloc.last_line = yylineno; \
     yylloc.first_column = 0; \
     yylloc.last_column = 0;
-#line 602 "lex.yy.c"
+#line 602 "../parser/lex.yy.c"
 #line 37 "../lexer/lexer.l"
     /* Enable current input line tracker variable. Flex automatically increments */
     /* yylineno every time the scanner matches a newline character (\n). */
@@ -607,7 +607,7 @@ void error(){
 /*DECIMAL     {DIGITS}"."{DIGITS}*|{DIGITS}*"."{DIGITS} 
 CHARACTER   \'([^\']?|"\\n"|"\\t"|"\\\'"|"\\\\")\'
 */
-#line 611 "lex.yy.c"
+#line 611 "../parser/lex.yy.c"
 
 #define INITIAL 0
 
@@ -827,7 +827,7 @@ YY_DECL
 #line 57 "../lexer/lexer.l"
 
     /* Whitespace */
-#line 831 "lex.yy.c"
+#line 831 "../parser/lex.yy.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -1177,7 +1177,7 @@ YY_RULE_SETUP
 #line 132 "../lexer/lexer.l"
 ECHO;
 	YY_BREAK
-#line 1181 "lex.yy.c"
+#line 1181 "../parser/lex.yy.c"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 

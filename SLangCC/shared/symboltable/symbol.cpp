@@ -149,7 +149,7 @@ Symbol::Symbol(Node* type, Node* decl){
 }
 
 Symbol::~Symbol(){
-    for (int i = 0; i <this->parameters.size(); i++) {
+    for (std::size_t i = 0; i < this->parameters.size(); i++) {
         delete this->parameters[i];
     }
 }

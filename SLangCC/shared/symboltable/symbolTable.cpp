@@ -52,7 +52,7 @@ void SymbolTable::insertSymbol(const std::string& scope, Symbol* symbol){
     }
 
     auto myScope = symbolTable[scope];
-    for(int i = 0; i<myScope.size(); i++){
+    for(std::size_t i = 0; i<myScope.size(); i++){
         if(myScope[i]->getName() == symbol->getName()){
             Error::semantic("Symbol name already in scope.", symbol->getLine());
             delete symbol;

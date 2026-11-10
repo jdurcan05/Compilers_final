@@ -139,6 +139,8 @@ static bool isIncrementDecrementTarget(Node *node) {
     return target->getKind() == "Identifier" ||
            target->getKind() == "ArrayAccess";
 }
+
+
 %}
 
 /* Required for tracking token and grammar rule locations in Bison. */
@@ -228,10 +230,32 @@ function_decl:
     {
         std::string name($2);
         $$ = new Node("FunctionDeclaration", name, @1.first_line);
-        free($2);
         $$->addChild($1);
         $$->addChild($4);
         $$->addChild($6);
+
+        #ifdef PHASE_SEMANTIC
+            symbolTable.insertSymbol(name, @1.first_line, new Symbol($1, $$));
+            auto params = $$->getChildren()[1]->getChildren();
+            for(std::size_t i = 0; i<params.size(); i++){
+                Symbol* param = new Symbol(params[i]->getChildren()[0], params[i]);
+                param->updateScope(name);
+                symbolTable.insertSymbol(name, param);
+            }
+            while(!symbols.empty()){
+                Symbol* sym = symbols.front();
+                symbols.pop();
+                sym->updateScope(name);
+                symbolTable.insertSymbol(name, sym);
+                if(sym->isArraySymbol() && sym->getArraySize() == 0){
+                    std::string symName = sym->getArraySizeSymbolName();
+                    const Symbol* symSize = symbolTable.lookup(name, symName, @1.first_line);
+                    sym->updateArraySizeSymbol(symSize);
+                }
+            }
+        #endif
+
+        free($2);
     }
     ;
 
@@ -389,6 +413,18 @@ declaration:
         $$ = new Node("Declaration", @1.first_line);
         $$->addChild($1);
         $$->addChild($2);
+
+        #ifdef PHASE_SEMANTIC
+            if ($2->getKind() == "DeclaratorList") {
+                auto children = $2->getChildren();
+                for (std::size_t i = 0; i<children.size(); i++) {
+                    symbols.push(new Symbol($1, children[i]));
+                }
+            }
+            else if($2->getKind() == "ArrayDeclarator"){
+                symbols.push(new Symbol($1, $2));
+            }
+        #endif
     }
     ;
 

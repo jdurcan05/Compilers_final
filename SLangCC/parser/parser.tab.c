@@ -67,7 +67,7 @@
 
 
 /* First part of user prologue.  */
-#line 1 "parser.y"
+#line 1 "../parser/parser.y"
 
 #include <cstdio>
 #include <cstdlib>
@@ -210,7 +210,9 @@ static bool isIncrementDecrementTarget(Node *node) {
            target->getKind() == "ArrayAccess";
 }
 
-#line 214 "parser.tab.c"
+
+
+#line 216 "../parser/parser.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -730,20 +732,20 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,   195,   195,   204,   208,   215,   219,   227,   239,   243,
-     247,   251,   255,   259,   266,   270,   277,   282,   290,   300,
-     307,   312,   319,   323,   327,   331,   335,   339,   343,   347,
-     352,   356,   360,   364,   368,   372,   376,   380,   387,   396,
-     401,   406,   417,   427,   431,   439,   443,   450,   455,   463,
-     467,   474,   484,   488,   495,   502,   515,   528,   538,   545,
-     552,   556,   563,   570,   578,   582,   586,   590,   594,   598,
-     605,   609,   616,   620,   624,   628,   632,   639,   650,   655,
-     660,   669,   678,   683,   691,   696,   701,   710,   719,   724,
-     732,   738,   749,   755,   762,   766,   773,   779,   785,   791,
-     797,   803,   809,   815,   821,   827,   833,   839,   845,   849,
-     856,   865,   871,   875,   879,   888,   893,   898,   903,   910,
-     914,   918,   922,   928,   934,   938,   942,   949,   953,   960,
-     965,   972
+       0,   197,   197,   206,   210,   217,   221,   229,   263,   267,
+     271,   275,   279,   283,   290,   294,   301,   306,   314,   324,
+     331,   336,   343,   347,   351,   355,   359,   363,   367,   371,
+     376,   380,   384,   388,   392,   396,   400,   404,   411,   432,
+     437,   442,   453,   463,   467,   475,   479,   486,   491,   499,
+     503,   510,   520,   524,   531,   538,   551,   564,   574,   581,
+     588,   592,   599,   606,   614,   618,   622,   626,   630,   634,
+     641,   645,   652,   656,   660,   664,   668,   675,   686,   691,
+     696,   705,   714,   719,   727,   732,   737,   746,   755,   760,
+     768,   774,   785,   791,   798,   802,   809,   815,   821,   827,
+     833,   839,   845,   851,   857,   863,   869,   875,   881,   885,
+     892,   901,   907,   911,   915,   924,   929,   934,   939,   946,
+     950,   954,   958,   964,   970,   974,   978,   985,   989,   996,
+    1001,  1008
 };
 #endif
 
@@ -1860,339 +1862,373 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* program: external_list  */
-#line 196 "parser.y"
+#line 198 "../parser/parser.y"
     {
         ast = new Node("Program", (yyvsp[0].node), (yylsp[0]).first_line);
 
         (yyval.node) = ast;
     }
-#line 1870 "parser.tab.c"
+#line 1872 "../parser/parser.tab.c"
     break;
 
   case 3: /* external_list: external_list external_decl  */
-#line 204 "parser.y"
+#line 206 "../parser/parser.y"
                                {
         (yyval.node) = (yyvsp[-1].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 1879 "parser.tab.c"
+#line 1881 "../parser/parser.tab.c"
     break;
 
   case 4: /* external_list: empty  */
-#line 209 "parser.y"
+#line 211 "../parser/parser.y"
     {
         (yyval.node) = new Node("ExternalList", 0, (yylsp[-1]).first_line);
     }
-#line 1887 "parser.tab.c"
+#line 1889 "../parser/parser.tab.c"
     break;
 
   case 5: /* external_decl: function_decl  */
-#line 216 "parser.y"
+#line 218 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 1895 "parser.tab.c"
+#line 1897 "../parser/parser.tab.c"
     break;
 
   case 6: /* external_decl: statement  */
-#line 220 "parser.y"
+#line 222 "../parser/parser.y"
     {
         Error::parser("All statements must be inside a function", (yylsp[0]).first_line);
         YYERROR;
     }
-#line 1904 "parser.tab.c"
+#line 1906 "../parser/parser.tab.c"
     break;
 
   case 7: /* function_decl: type T_ID T_LPAREN param_list_opt T_RPAREN block  */
-#line 228 "parser.y"
+#line 230 "../parser/parser.y"
     {
         std::string name((yyvsp[-4].sval));
         (yyval.node) = new Node("FunctionDeclaration", name, (yylsp[-5]).first_line);
-        free((yyvsp[-4].sval));
         (yyval.node)->addChild((yyvsp[-5].node));
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
+
+        #ifdef PHASE_SEMANTIC
+            symbolTable.insertSymbol(name, (yylsp[-5]).first_line, new Symbol((yyvsp[-5].node), (yyval.node)));
+            auto params = (yyval.node)->getChildren()[1]->getChildren();
+            for(std::size_t i = 0; i<params.size(); i++){
+                Symbol* param = new Symbol(params[i]->getChildren()[0], params[i]);
+                param->updateScope(name);
+                symbolTable.insertSymbol(name, param);
+            }
+            while(!symbols.empty()){
+                Symbol* sym = symbols.front();
+                symbols.pop();
+                sym->updateScope(name);
+                symbolTable.insertSymbol(name, sym);
+                if(sym->isArraySymbol() && sym->getArraySize() == 0){
+                    std::string symName = sym->getArraySizeSymbolName();
+                    const Symbol* symSize = symbolTable.lookup(name, symName, (yylsp[-5]).first_line);
+                    sym->updateArraySizeSymbol(symSize);
+                }
+            }
+        #endif
+
+        free((yyvsp[-4].sval));
     }
-#line 1917 "parser.tab.c"
+#line 1941 "../parser/parser.tab.c"
     break;
 
   case 8: /* type: T_INT  */
-#line 240 "parser.y"
+#line 264 "../parser/parser.y"
     {
         (yyval.node) = new Node("Type", std::string("int"), (yylsp[0]).first_line);
     }
-#line 1925 "parser.tab.c"
+#line 1949 "../parser/parser.tab.c"
     break;
 
   case 9: /* type: T_DOUBLE  */
-#line 244 "parser.y"
+#line 268 "../parser/parser.y"
     {
         (yyval.node) = new Node("Type", std::string("double"), (yylsp[0]).first_line);
     }
-#line 1933 "parser.tab.c"
+#line 1957 "../parser/parser.tab.c"
     break;
 
   case 10: /* type: T_BOOLEAN  */
-#line 248 "parser.y"
+#line 272 "../parser/parser.y"
     {
         (yyval.node) = new Node("Type", std::string("boolean"), (yylsp[0]).first_line);
     }
-#line 1941 "parser.tab.c"
+#line 1965 "../parser/parser.tab.c"
     break;
 
   case 11: /* type: T_CHARACTER  */
-#line 252 "parser.y"
+#line 276 "../parser/parser.y"
     {
         (yyval.node) = new Node("Type", std::string("character"), (yylsp[0]).first_line);
     }
-#line 1949 "parser.tab.c"
+#line 1973 "../parser/parser.tab.c"
     break;
 
   case 12: /* type: T_VOID  */
-#line 256 "parser.y"
+#line 280 "../parser/parser.y"
     {
         (yyval.node) = new Node("Type", std::string("void"), (yylsp[0]).first_line);
     }
-#line 1957 "parser.tab.c"
+#line 1981 "../parser/parser.tab.c"
     break;
 
   case 13: /* type: T_STRING  */
-#line 260 "parser.y"
+#line 284 "../parser/parser.y"
     {
         (yyval.node) = new Node("Type", std::string("string"), (yylsp[0]).first_line);
     }
-#line 1965 "parser.tab.c"
+#line 1989 "../parser/parser.tab.c"
     break;
 
   case 14: /* param_list_opt: param_list  */
-#line 267 "parser.y"
+#line 291 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 1973 "parser.tab.c"
+#line 1997 "../parser/parser.tab.c"
     break;
 
   case 15: /* param_list_opt: empty  */
-#line 271 "parser.y"
+#line 295 "../parser/parser.y"
     {
         (yyval.node) = new Node("ParameterList", (yylsp[-1]).first_line);
     }
-#line 1981 "parser.tab.c"
+#line 2005 "../parser/parser.tab.c"
     break;
 
   case 16: /* param_list: param  */
-#line 278 "parser.y"
+#line 302 "../parser/parser.y"
     {
         (yyval.node) = new Node("ParameterList", (yylsp[0]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 1990 "parser.tab.c"
+#line 2014 "../parser/parser.tab.c"
     break;
 
   case 17: /* param_list: param_list T_COMMA param  */
-#line 283 "parser.y"
+#line 307 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-2].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 1999 "parser.tab.c"
+#line 2023 "../parser/parser.tab.c"
     break;
 
   case 18: /* param: type T_ID  */
-#line 291 "parser.y"
+#line 315 "../parser/parser.y"
     {
         std::string name((yyvsp[0].sval));
         (yyval.node) = new Node("Parameter", name, (yylsp[-1]).first_line);
         free((yyvsp[0].sval));
         (yyval.node)->addChild((yyvsp[-1].node));
     }
-#line 2010 "parser.tab.c"
+#line 2034 "../parser/parser.tab.c"
     break;
 
   case 19: /* block: T_LBRACE statement_list T_RBRACE  */
-#line 301 "parser.y"
+#line 325 "../parser/parser.y"
     {
         (yyval.node) = new Node("Block", (yyvsp[-1].node), (yylsp[-2]).first_line);
     }
-#line 2018 "parser.tab.c"
+#line 2042 "../parser/parser.tab.c"
     break;
 
   case 20: /* statement_list: statement_list statement  */
-#line 308 "parser.y"
+#line 332 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2027 "parser.tab.c"
+#line 2051 "../parser/parser.tab.c"
     break;
 
   case 21: /* statement_list: empty  */
-#line 313 "parser.y"
+#line 337 "../parser/parser.y"
     {
         (yyval.node) = new Node("StatementList", (yylsp[-1]).first_line);
     }
-#line 2035 "parser.tab.c"
+#line 2059 "../parser/parser.tab.c"
     break;
 
   case 22: /* statement: declaration T_SEMICOLON  */
-#line 320 "parser.y"
+#line 344 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2043 "parser.tab.c"
+#line 2067 "../parser/parser.tab.c"
     break;
 
   case 23: /* statement: assignment T_SEMICOLON  */
-#line 324 "parser.y"
+#line 348 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2051 "parser.tab.c"
+#line 2075 "../parser/parser.tab.c"
     break;
 
   case 24: /* statement: increment_stmt T_SEMICOLON  */
-#line 328 "parser.y"
+#line 352 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2059 "parser.tab.c"
+#line 2083 "../parser/parser.tab.c"
     break;
 
   case 25: /* statement: decrement_stmt T_SEMICOLON  */
-#line 332 "parser.y"
+#line 356 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2067 "parser.tab.c"
+#line 2091 "../parser/parser.tab.c"
     break;
 
   case 26: /* statement: call_stmt T_SEMICOLON  */
-#line 336 "parser.y"
+#line 360 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2075 "parser.tab.c"
+#line 2099 "../parser/parser.tab.c"
     break;
 
   case 27: /* statement: paren_expression T_SEMICOLON  */
-#line 340 "parser.y"
+#line 364 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2083 "parser.tab.c"
+#line 2107 "../parser/parser.tab.c"
     break;
 
   case 28: /* statement: return_stmt T_SEMICOLON  */
-#line 344 "parser.y"
+#line 368 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2091 "parser.tab.c"
+#line 2115 "../parser/parser.tab.c"
     break;
 
   case 29: /* statement: opvalue T_SEMICOLON  */
-#line 348 "parser.y"
+#line 372 "../parser/parser.y"
     {
         Error::parser("Standalone variable or array access.", (yylsp[-1]).first_line);
         YYERROR;
     }
-#line 2100 "parser.tab.c"
+#line 2124 "../parser/parser.tab.c"
     break;
 
   case 30: /* statement: if_stmt  */
-#line 353 "parser.y"
+#line 377 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 2108 "parser.tab.c"
+#line 2132 "../parser/parser.tab.c"
     break;
 
   case 31: /* statement: while_stmt  */
-#line 357 "parser.y"
+#line 381 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 2116 "parser.tab.c"
+#line 2140 "../parser/parser.tab.c"
     break;
 
   case 32: /* statement: for_stmt  */
-#line 361 "parser.y"
+#line 385 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 2124 "parser.tab.c"
+#line 2148 "../parser/parser.tab.c"
     break;
 
   case 33: /* statement: print_stmt T_SEMICOLON  */
-#line 365 "parser.y"
+#line 389 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2132 "parser.tab.c"
+#line 2156 "../parser/parser.tab.c"
     break;
 
   case 34: /* statement: exit_stmt T_SEMICOLON  */
-#line 369 "parser.y"
+#line 393 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2140 "parser.tab.c"
+#line 2164 "../parser/parser.tab.c"
     break;
 
   case 35: /* statement: T_CONTINUE T_SEMICOLON  */
-#line 373 "parser.y"
+#line 397 "../parser/parser.y"
     {
         (yyval.node) = new Node("ContinueStatement", (yylsp[-1]).first_line);
     }
-#line 2148 "parser.tab.c"
+#line 2172 "../parser/parser.tab.c"
     break;
 
   case 36: /* statement: T_BREAK T_SEMICOLON  */
-#line 377 "parser.y"
+#line 401 "../parser/parser.y"
     {
         (yyval.node) = new Node("BreakStatement", (yylsp[-1]).first_line);
     }
-#line 2156 "parser.tab.c"
+#line 2180 "../parser/parser.tab.c"
     break;
 
   case 37: /* statement: block  */
-#line 381 "parser.y"
+#line 405 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 2164 "parser.tab.c"
+#line 2188 "../parser/parser.tab.c"
     break;
 
   case 38: /* declaration: type declarator_list  */
-#line 388 "parser.y"
+#line 412 "../parser/parser.y"
     {
         (yyval.node) = new Node("Declaration", (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[-1].node));
         (yyval.node)->addChild((yyvsp[0].node));
+
+        #ifdef PHASE_SEMANTIC
+            if ((yyvsp[0].node)->getKind() == "DeclaratorList") {
+                auto children = (yyvsp[0].node)->getChildren();
+                for (std::size_t i = 0; i<children.size(); i++) {
+                    symbols.push(new Symbol((yyvsp[-1].node), children[i]));
+                }
+            }
+            else if((yyvsp[0].node)->getKind() == "ArrayDeclarator"){
+                symbols.push(new Symbol((yyvsp[-1].node), (yyvsp[0].node)));
+            }
+        #endif
     }
-#line 2174 "parser.tab.c"
+#line 2210 "../parser/parser.tab.c"
     break;
 
   case 39: /* declarator_list: declarator  */
-#line 397 "parser.y"
+#line 433 "../parser/parser.y"
     {
         (yyval.node) = new Node("DeclaratorList", (yylsp[0]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2183 "parser.tab.c"
+#line 2219 "../parser/parser.tab.c"
     break;
 
   case 40: /* declarator_list: declarator_list T_COMMA declarator  */
-#line 402 "parser.y"
+#line 438 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-2].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2192 "parser.tab.c"
+#line 2228 "../parser/parser.tab.c"
     break;
 
   case 41: /* declarator_list: T_ID T_LBRACKET bracket_value T_RBRACKET init_array  */
-#line 407 "parser.y"
+#line 443 "../parser/parser.y"
     {
         std::string name((yyvsp[-4].sval));
         (yyval.node) = new Node("ArrayDeclarator", name, (yylsp[-4]).first_line);
@@ -2200,126 +2236,126 @@ yyreduce:
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2204 "parser.tab.c"
+#line 2240 "../parser/parser.tab.c"
     break;
 
   case 42: /* declarator: T_ID init_var  */
-#line 418 "parser.y"
+#line 454 "../parser/parser.y"
     {
         std::string name((yyvsp[-1].sval));
         (yyval.node) = new Node("Declarator", name, (yylsp[-1]).first_line);
         free((yyvsp[-1].sval));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2215 "parser.tab.c"
+#line 2251 "../parser/parser.tab.c"
     break;
 
   case 43: /* init_var: T_ASSIGN expression  */
-#line 428 "parser.y"
+#line 464 "../parser/parser.y"
     {
         (yyval.node) = new Node("Initializer", (yyvsp[0].node), (yylsp[-1]).first_line);
     }
-#line 2223 "parser.tab.c"
+#line 2259 "../parser/parser.tab.c"
     break;
 
   case 44: /* init_var: T_ASSIGN cast_expression  */
-#line 432 "parser.y"
+#line 468 "../parser/parser.y"
     {
         (yyval.node) = new Node("Initializer", (yyvsp[0].node), (yylsp[-1]).first_line);
     }
-#line 2231 "parser.tab.c"
+#line 2267 "../parser/parser.tab.c"
     break;
 
   case 45: /* init_array: T_ASSIGN T_LBRACE expression_list T_RBRACE  */
-#line 440 "parser.y"
+#line 476 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2239 "parser.tab.c"
+#line 2275 "../parser/parser.tab.c"
     break;
 
   case 46: /* init_array: empty  */
-#line 444 "parser.y"
+#line 480 "../parser/parser.y"
     {
         (yyval.node) = nullptr;
     }
-#line 2247 "parser.tab.c"
+#line 2283 "../parser/parser.tab.c"
     break;
 
   case 47: /* expression_list: expression  */
-#line 451 "parser.y"
+#line 487 "../parser/parser.y"
     {
         (yyval.node) = new Node("InitializationList", (yylsp[0]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2256 "parser.tab.c"
+#line 2292 "../parser/parser.tab.c"
     break;
 
   case 48: /* expression_list: expression_list T_COMMA expression  */
-#line 456 "parser.y"
+#line 492 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-2].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2265 "parser.tab.c"
+#line 2301 "../parser/parser.tab.c"
     break;
 
   case 49: /* assignment: opvalue T_ASSIGN expression  */
-#line 464 "parser.y"
+#line 500 "../parser/parser.y"
     {
         (yyval.node) = new Node("Assignment", (yyvsp[-2].node),(yyvsp[0].node), (yylsp[-2]).first_line);
     }
-#line 2273 "parser.tab.c"
+#line 2309 "../parser/parser.tab.c"
     break;
 
   case 50: /* assignment: opvalue T_PLUS_ASSIGN expression  */
-#line 468 "parser.y"
+#line 504 "../parser/parser.y"
     {
         std::string value("+=");
         (yyval.node) = new Node("CompoundAssignment", value, (yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2284 "parser.tab.c"
+#line 2320 "../parser/parser.tab.c"
     break;
 
   case 51: /* assignment: opvalue T_MINUS_ASSIGN expression  */
-#line 475 "parser.y"
+#line 511 "../parser/parser.y"
     {
         std::string value("-=");
         (yyval.node) = new Node("CompoundAssignment", value, (yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2295 "parser.tab.c"
+#line 2331 "../parser/parser.tab.c"
     break;
 
   case 52: /* return_stmt: T_RETURN expression  */
-#line 485 "parser.y"
+#line 521 "../parser/parser.y"
     {
         (yyval.node) = new Node("ReturnStatement", (yyvsp[0].node), (yylsp[-1]).first_line);
     }
-#line 2303 "parser.tab.c"
+#line 2339 "../parser/parser.tab.c"
     break;
 
   case 53: /* return_stmt: T_RETURN  */
-#line 489 "parser.y"
+#line 525 "../parser/parser.y"
     {
         (yyval.node) = new Node("ReturnStatement", (yylsp[0]).first_line);
     }
-#line 2311 "parser.tab.c"
+#line 2347 "../parser/parser.tab.c"
     break;
 
   case 54: /* print_stmt: T_PRINT T_LPAREN argument_list_opt T_RPAREN  */
-#line 496 "parser.y"
+#line 532 "../parser/parser.y"
     {
         (yyval.node) = new Node("PrintStatement", (yyvsp[-1].node), (yylsp[-3]).first_line);
     }
-#line 2319 "parser.tab.c"
+#line 2355 "../parser/parser.tab.c"
     break;
 
   case 55: /* exit_stmt: T_EXIT T_LPAREN argument_list_opt T_RPAREN  */
-#line 503 "parser.y"
+#line 539 "../parser/parser.y"
     {
         if((yyvsp[-1].node)->getChildren().size() >1){
             Error::parser("Can not have more than 1 argument", (yylsp[-3]).first_line);
@@ -2329,11 +2365,11 @@ yyreduce:
             (yyval.node) = new Node("ExitStatement", (yyvsp[-1].node), (yylsp[-3]).first_line);
         }
     }
-#line 2333 "parser.tab.c"
+#line 2369 "../parser/parser.tab.c"
     break;
 
   case 56: /* if_stmt: T_IF T_LPAREN expression T_RPAREN block elseif_list else_opt  */
-#line 516 "parser.y"
+#line 552 "../parser/parser.y"
     {
         (yyval.node) = new Node("IfStatement", (yyvsp[-4].node), (yyvsp[-2].node), (yylsp[-6]).first_line);
         if((yyvsp[-1].node)){
@@ -2343,11 +2379,11 @@ yyreduce:
             (yyval.node)->addChild((yyvsp[0].node));
         }
     }
-#line 2347 "parser.tab.c"
+#line 2383 "../parser/parser.tab.c"
     break;
 
   case 57: /* elseif_list: elseif_list elseif_clause  */
-#line 529 "parser.y"
+#line 565 "../parser/parser.y"
     {
         if((yyvsp[-1].node) == nullptr){
             (yyval.node) = new Node("ElseIfList", (yylsp[-1]).first_line);
@@ -2357,164 +2393,164 @@ yyreduce:
         }
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2361 "parser.tab.c"
+#line 2397 "../parser/parser.tab.c"
     break;
 
   case 58: /* elseif_list: empty  */
-#line 539 "parser.y"
+#line 575 "../parser/parser.y"
     {
         (yyval.node) = nullptr;
     }
-#line 2369 "parser.tab.c"
+#line 2405 "../parser/parser.tab.c"
     break;
 
   case 59: /* elseif_clause: T_ELSEIF T_LPAREN expression T_RPAREN block  */
-#line 546 "parser.y"
+#line 582 "../parser/parser.y"
     {
         (yyval.node) = new Node("ElseIfClause", (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-4]).first_line);
     }
-#line 2377 "parser.tab.c"
+#line 2413 "../parser/parser.tab.c"
     break;
 
   case 60: /* else_opt: T_ELSE block  */
-#line 553 "parser.y"
+#line 589 "../parser/parser.y"
     {
         (yyval.node) = new Node("ElseClause", (yyvsp[0].node), (yylsp[-1]).first_line);
     }
-#line 2385 "parser.tab.c"
+#line 2421 "../parser/parser.tab.c"
     break;
 
   case 61: /* else_opt: empty  */
-#line 557 "parser.y"
+#line 593 "../parser/parser.y"
     {
         (yyval.node) = nullptr;
     }
-#line 2393 "parser.tab.c"
+#line 2429 "../parser/parser.tab.c"
     break;
 
   case 62: /* while_stmt: T_WHILE T_LPAREN expression T_RPAREN block  */
-#line 564 "parser.y"
+#line 600 "../parser/parser.y"
     {
         (yyval.node) = new Node("WhileStatement", (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-4]).first_line);
     }
-#line 2401 "parser.tab.c"
+#line 2437 "../parser/parser.tab.c"
     break;
 
   case 63: /* for_stmt: T_FOR T_LPAREN for_init_opt T_SEMICOLON for_cond_opt T_SEMICOLON for_update_opt T_RPAREN block  */
-#line 571 "parser.y"
+#line 607 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForStatement",(yyvsp[-6].node), (yyvsp[-4].node), (yyvsp[-2].node), (yylsp[-8]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2410 "parser.tab.c"
+#line 2446 "../parser/parser.tab.c"
     break;
 
   case 64: /* for_init_opt: declaration  */
-#line 579 "parser.y"
+#line 615 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForInit", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2418 "parser.tab.c"
+#line 2454 "../parser/parser.tab.c"
     break;
 
   case 65: /* for_init_opt: assignment  */
-#line 583 "parser.y"
+#line 619 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForInit", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2426 "parser.tab.c"
+#line 2462 "../parser/parser.tab.c"
     break;
 
   case 66: /* for_init_opt: increment_stmt  */
-#line 587 "parser.y"
+#line 623 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForInit", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2434 "parser.tab.c"
+#line 2470 "../parser/parser.tab.c"
     break;
 
   case 67: /* for_init_opt: decrement_stmt  */
-#line 591 "parser.y"
+#line 627 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForInit", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2442 "parser.tab.c"
+#line 2478 "../parser/parser.tab.c"
     break;
 
   case 68: /* for_init_opt: expression  */
-#line 595 "parser.y"
+#line 631 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForInit", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2450 "parser.tab.c"
+#line 2486 "../parser/parser.tab.c"
     break;
 
   case 69: /* for_init_opt: empty  */
-#line 599 "parser.y"
+#line 635 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForInit", (yylsp[-1]).first_line);
     }
-#line 2458 "parser.tab.c"
+#line 2494 "../parser/parser.tab.c"
     break;
 
   case 70: /* for_cond_opt: expression  */
-#line 606 "parser.y"
+#line 642 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForCondition", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2466 "parser.tab.c"
+#line 2502 "../parser/parser.tab.c"
     break;
 
   case 71: /* for_cond_opt: empty  */
-#line 610 "parser.y"
+#line 646 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForCondition", (yylsp[-1]).first_line);
     }
-#line 2474 "parser.tab.c"
+#line 2510 "../parser/parser.tab.c"
     break;
 
   case 72: /* for_update_opt: assignment  */
-#line 617 "parser.y"
+#line 653 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForUpdate", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2482 "parser.tab.c"
+#line 2518 "../parser/parser.tab.c"
     break;
 
   case 73: /* for_update_opt: increment_stmt  */
-#line 621 "parser.y"
+#line 657 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForUpdate", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2490 "parser.tab.c"
+#line 2526 "../parser/parser.tab.c"
     break;
 
   case 74: /* for_update_opt: decrement_stmt  */
-#line 625 "parser.y"
+#line 661 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForUpdate", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2498 "parser.tab.c"
+#line 2534 "../parser/parser.tab.c"
     break;
 
   case 75: /* for_update_opt: expression  */
-#line 629 "parser.y"
+#line 665 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForUpdate", (yyvsp[0].node), (yylsp[0]).first_line);
     }
-#line 2506 "parser.tab.c"
+#line 2542 "../parser/parser.tab.c"
     break;
 
   case 76: /* for_update_opt: empty  */
-#line 633 "parser.y"
+#line 669 "../parser/parser.y"
     {
         (yyval.node) = new Node("ForUpdate", (yylsp[-1]).first_line);
     }
-#line 2514 "parser.tab.c"
+#line 2550 "../parser/parser.tab.c"
     break;
 
   case 77: /* call_stmt: T_ID T_LPAREN argument_list_opt T_RPAREN  */
-#line 640 "parser.y"
+#line 676 "../parser/parser.y"
     {
         (yyval.node) = new Node("CallStatement", (yylsp[-3]).first_line);
         std::string name((yyvsp[-3].sval));
@@ -2522,29 +2558,29 @@ yyreduce:
         free((yyvsp[-3].sval));
         (yyval.node)->addChild((yyvsp[-1].node)); 
     }
-#line 2526 "parser.tab.c"
+#line 2562 "../parser/parser.tab.c"
     break;
 
   case 78: /* increment_stmt: T_INCREMENT opvalue  */
-#line 651 "parser.y"
+#line 687 "../parser/parser.y"
     {
         (yyval.node) = new Node("PreIncrement", std::string("++"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2535 "parser.tab.c"
+#line 2571 "../parser/parser.tab.c"
     break;
 
   case 79: /* increment_stmt: opvalue T_INCREMENT  */
-#line 656 "parser.y"
+#line 692 "../parser/parser.y"
     {
         (yyval.node) = new Node("PostIncrement", std::string("++"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[-1].node));
     }
-#line 2544 "parser.tab.c"
+#line 2580 "../parser/parser.tab.c"
     break;
 
   case 80: /* increment_stmt: T_INCREMENT paren_expression  */
-#line 661 "parser.y"
+#line 697 "../parser/parser.y"
     {
         if(!isIncrementDecrementTarget((yyvsp[0].node))){
             Error::parser("Invalid Increment target", (yylsp[-1]).first_line);
@@ -2553,11 +2589,11 @@ yyreduce:
         (yyval.node) = new Node("PreIncrement", std::string("++"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[0].node)); 
     }
-#line 2557 "parser.tab.c"
+#line 2593 "../parser/parser.tab.c"
     break;
 
   case 81: /* increment_stmt: paren_expression T_INCREMENT  */
-#line 670 "parser.y"
+#line 706 "../parser/parser.y"
     {
         if(!isIncrementDecrementTarget((yyvsp[-1].node))){
             Error::parser("Invalid Increment target", (yylsp[-1]).first_line);
@@ -2566,47 +2602,47 @@ yyreduce:
         (yyval.node) = new Node("PostIncrement", std::string("++"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[-1].node)); 
     }
-#line 2570 "parser.tab.c"
+#line 2606 "../parser/parser.tab.c"
     break;
 
   case 82: /* increment_stmt: T_LPAREN T_INCREMENT opvalue T_RPAREN  */
-#line 679 "parser.y"
+#line 715 "../parser/parser.y"
     {
         (yyval.node) = new Node("PreIncrement", std::string("++"), (yylsp[-3]).first_line);
         (yyval.node)->addChild((yyvsp[-1].node));
     }
-#line 2579 "parser.tab.c"
+#line 2615 "../parser/parser.tab.c"
     break;
 
   case 83: /* increment_stmt: T_LPAREN opvalue T_INCREMENT T_RPAREN  */
-#line 684 "parser.y"
+#line 720 "../parser/parser.y"
     {
         (yyval.node) = new Node("PostIncrement", std::string("++"), (yylsp[-3]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
     }
-#line 2588 "parser.tab.c"
+#line 2624 "../parser/parser.tab.c"
     break;
 
   case 84: /* decrement_stmt: T_DECREMENT opvalue  */
-#line 692 "parser.y"
+#line 728 "../parser/parser.y"
     {
         (yyval.node) = new Node("PreDecrement", std::string("--"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2597 "parser.tab.c"
+#line 2633 "../parser/parser.tab.c"
     break;
 
   case 85: /* decrement_stmt: opvalue T_DECREMENT  */
-#line 697 "parser.y"
+#line 733 "../parser/parser.y"
     {
         (yyval.node) = new Node("PostDecrement", std::string("--"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[-1].node));
     }
-#line 2606 "parser.tab.c"
+#line 2642 "../parser/parser.tab.c"
     break;
 
   case 86: /* decrement_stmt: T_DECREMENT paren_expression  */
-#line 702 "parser.y"
+#line 738 "../parser/parser.y"
     {
         if(!isIncrementDecrementTarget((yyvsp[0].node))){
             Error::parser("Invalid Decrement target", (yylsp[-1]).first_line);
@@ -2615,11 +2651,11 @@ yyreduce:
         (yyval.node) = new Node("PreDecrement", std::string("--"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[0].node)); 
     }
-#line 2619 "parser.tab.c"
+#line 2655 "../parser/parser.tab.c"
     break;
 
   case 87: /* decrement_stmt: paren_expression T_DECREMENT  */
-#line 711 "parser.y"
+#line 747 "../parser/parser.y"
     {
         if(!isIncrementDecrementTarget((yyvsp[-1].node))){
             Error::parser("Invalid Decrement target", (yylsp[-1]).first_line);
@@ -2628,39 +2664,39 @@ yyreduce:
         (yyval.node) = new Node("PostDecrement", std::string("--"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[-1].node)); 
     }
-#line 2632 "parser.tab.c"
+#line 2668 "../parser/parser.tab.c"
     break;
 
   case 88: /* decrement_stmt: T_LPAREN T_DECREMENT opvalue T_RPAREN  */
-#line 720 "parser.y"
+#line 756 "../parser/parser.y"
     {
         (yyval.node) = new Node("PreDecrement", std::string("--"), (yylsp[-3]).first_line);
         (yyval.node)->addChild((yyvsp[-1].node));
     }
-#line 2641 "parser.tab.c"
+#line 2677 "../parser/parser.tab.c"
     break;
 
   case 89: /* decrement_stmt: T_LPAREN opvalue T_DECREMENT T_RPAREN  */
-#line 725 "parser.y"
+#line 761 "../parser/parser.y"
     {
         (yyval.node) = new Node("PostDecrement", std::string("--"), (yylsp[-3]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
     }
-#line 2650 "parser.tab.c"
+#line 2686 "../parser/parser.tab.c"
     break;
 
   case 90: /* opvalue: T_ID  */
-#line 733 "parser.y"
+#line 769 "../parser/parser.y"
     {
         std::string name((yyvsp[0].sval));
         (yyval.node) = new Node("Identifier", name, (yylsp[0]).first_line);
         free((yyvsp[0].sval));
     }
-#line 2660 "parser.tab.c"
+#line 2696 "../parser/parser.tab.c"
     break;
 
   case 91: /* opvalue: T_ID T_LBRACKET bracket_value T_RBRACKET  */
-#line 739 "parser.y"
+#line 775 "../parser/parser.y"
     {
         (yyval.node) = new Node("ArrayAccess", (yylsp[-3]).first_line);
         std::string name((yyvsp[-3].sval));
@@ -2668,364 +2704,364 @@ yyreduce:
         (yyval.node)->addChild((yyvsp[-1].node));
         free((yyvsp[-3].sval));
     }
-#line 2672 "parser.tab.c"
+#line 2708 "../parser/parser.tab.c"
     break;
 
   case 92: /* bracket_value: T_ID  */
-#line 750 "parser.y"
+#line 786 "../parser/parser.y"
     {
         std::string name((yyvsp[0].sval));
         (yyval.node) = new Node("Identifier", name, (yylsp[0]).first_line);
         free((yyvsp[0].sval));
     }
-#line 2682 "parser.tab.c"
+#line 2718 "../parser/parser.tab.c"
     break;
 
   case 93: /* bracket_value: T_INT_LITERAL  */
-#line 756 "parser.y"
+#line 792 "../parser/parser.y"
     {
         (yyval.node) = new Node("IntLiteral", (yyvsp[0].ival), (yylsp[0]).first_line);
     }
-#line 2690 "parser.tab.c"
+#line 2726 "../parser/parser.tab.c"
     break;
 
   case 94: /* paren_expression: T_LPAREN expression T_RPAREN  */
-#line 763 "parser.y"
+#line 799 "../parser/parser.y"
     {
         (yyval.node) = new Node("ParenthesizedExpression", (yyvsp[-1].node), (yylsp[-2]).first_line);
     }
-#line 2698 "parser.tab.c"
+#line 2734 "../parser/parser.tab.c"
     break;
 
   case 95: /* paren_expression: T_LPAREN assignment T_RPAREN  */
-#line 767 "parser.y"
+#line 803 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2706 "parser.tab.c"
+#line 2742 "../parser/parser.tab.c"
     break;
 
   case 96: /* expression: expression T_OR expression  */
-#line 774 "parser.y"
+#line 810 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("||"),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2716 "parser.tab.c"
+#line 2752 "../parser/parser.tab.c"
     break;
 
   case 97: /* expression: expression T_AND expression  */
-#line 780 "parser.y"
+#line 816 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("&&"),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2726 "parser.tab.c"
+#line 2762 "../parser/parser.tab.c"
     break;
 
   case 98: /* expression: expression T_EQUAL expression  */
-#line 786 "parser.y"
+#line 822 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("=="),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2736 "parser.tab.c"
+#line 2772 "../parser/parser.tab.c"
     break;
 
   case 99: /* expression: expression T_NOT_EQUAL expression  */
-#line 792 "parser.y"
+#line 828 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("!="),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2746 "parser.tab.c"
+#line 2782 "../parser/parser.tab.c"
     break;
 
   case 100: /* expression: expression T_LESS expression  */
-#line 798 "parser.y"
+#line 834 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("<"),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2756 "parser.tab.c"
+#line 2792 "../parser/parser.tab.c"
     break;
 
   case 101: /* expression: expression T_GREATER expression  */
-#line 804 "parser.y"
+#line 840 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string(">"),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2766 "parser.tab.c"
+#line 2802 "../parser/parser.tab.c"
     break;
 
   case 102: /* expression: expression T_LESS_EQUAL expression  */
-#line 810 "parser.y"
+#line 846 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("<="),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2776 "parser.tab.c"
+#line 2812 "../parser/parser.tab.c"
     break;
 
   case 103: /* expression: expression T_GREATER_EQUAL expression  */
-#line 816 "parser.y"
+#line 852 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string(">="),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2786 "parser.tab.c"
+#line 2822 "../parser/parser.tab.c"
     break;
 
   case 104: /* expression: expression T_PLUS expression  */
-#line 822 "parser.y"
+#line 858 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("+"),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2796 "parser.tab.c"
+#line 2832 "../parser/parser.tab.c"
     break;
 
   case 105: /* expression: expression T_MINUS expression  */
-#line 828 "parser.y"
+#line 864 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("-"),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2806 "parser.tab.c"
+#line 2842 "../parser/parser.tab.c"
     break;
 
   case 106: /* expression: expression T_TIMES expression  */
-#line 834 "parser.y"
+#line 870 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("*"),(yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2816 "parser.tab.c"
+#line 2852 "../parser/parser.tab.c"
     break;
 
   case 107: /* expression: expression T_DIVIDE expression  */
-#line 840 "parser.y"
+#line 876 "../parser/parser.y"
     {
         (yyval.node) = new Node("BinaryOp", std::string("/"), (yylsp[-2]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2826 "parser.tab.c"
+#line 2862 "../parser/parser.tab.c"
     break;
 
   case 108: /* expression: unary  */
-#line 846 "parser.y"
+#line 882 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 2834 "parser.tab.c"
+#line 2870 "../parser/parser.tab.c"
     break;
 
   case 109: /* expression: call_stmt  */
-#line 850 "parser.y"
+#line 886 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 2842 "parser.tab.c"
+#line 2878 "../parser/parser.tab.c"
     break;
 
   case 110: /* cast_expression: T_LPAREN type T_RPAREN cast_value  */
-#line 857 "parser.y"
+#line 893 "../parser/parser.y"
     {
         (yyval.node) = new Node("CastExpression", (yylsp[-3]).first_line);
         (yyval.node)->addChild((yyvsp[-2].node));
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2852 "parser.tab.c"
+#line 2888 "../parser/parser.tab.c"
     break;
 
   case 111: /* cast_value: T_ID  */
-#line 866 "parser.y"
+#line 902 "../parser/parser.y"
     {
         std::string id((yyvsp[0].sval));
         (yyval.node) = new Node("Identifier", id, (yylsp[0]).first_line);
         free((yyvsp[0].sval));
     }
-#line 2862 "parser.tab.c"
+#line 2898 "../parser/parser.tab.c"
     break;
 
   case 112: /* cast_value: T_INT_LITERAL  */
-#line 872 "parser.y"
+#line 908 "../parser/parser.y"
     {
         (yyval.node) = new Node("IntLiteral", (yyvsp[0].ival), (yylsp[0]).first_line);
     }
-#line 2870 "parser.tab.c"
+#line 2906 "../parser/parser.tab.c"
     break;
 
   case 113: /* cast_value: T_DECIMAL_LITERAL  */
-#line 876 "parser.y"
+#line 912 "../parser/parser.y"
     {
         (yyval.node) = new Node("DecimalLiteral", (yyvsp[0].fval), (yylsp[0]).first_line);
     }
-#line 2878 "parser.tab.c"
+#line 2914 "../parser/parser.tab.c"
     break;
 
   case 114: /* cast_value: T_CHARACTER_LITERAL  */
-#line 880 "parser.y"
+#line 916 "../parser/parser.y"
     {
         char value = decodeCharacterLiteral((yyvsp[0].sval));
         (yyval.node) = new Node("CharacterLiteral", value, (yylsp[0]).first_line);
         free((yyvsp[0].sval));
     }
-#line 2888 "parser.tab.c"
+#line 2924 "../parser/parser.tab.c"
     break;
 
   case 115: /* unary: T_NOT unary  */
-#line 889 "parser.y"
+#line 925 "../parser/parser.y"
     {
         (yyval.node) = new Node("UnaryOp", std::string("!"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2897 "parser.tab.c"
+#line 2933 "../parser/parser.tab.c"
     break;
 
   case 116: /* unary: T_MINUS unary  */
-#line 894 "parser.y"
+#line 930 "../parser/parser.y"
     {
         (yyval.node) = new Node("UnaryOp", std::string("-"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2906 "parser.tab.c"
+#line 2942 "../parser/parser.tab.c"
     break;
 
   case 117: /* unary: T_PLUS unary  */
-#line 899 "parser.y"
+#line 935 "../parser/parser.y"
     {
         (yyval.node) = new Node("UnaryOp", std::string("+"), (yylsp[-1]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 2915 "parser.tab.c"
+#line 2951 "../parser/parser.tab.c"
     break;
 
   case 118: /* unary: primary  */
-#line 904 "parser.y"
+#line 940 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 2923 "parser.tab.c"
+#line 2959 "../parser/parser.tab.c"
     break;
 
   case 119: /* primary: opvalue  */
-#line 911 "parser.y"
+#line 947 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 2931 "parser.tab.c"
+#line 2967 "../parser/parser.tab.c"
     break;
 
   case 120: /* primary: T_INT_LITERAL  */
-#line 915 "parser.y"
+#line 951 "../parser/parser.y"
     {
         (yyval.node) = new Node("IntLiteral", (yyvsp[0].ival), (yylsp[0]).first_line);
     }
-#line 2939 "parser.tab.c"
+#line 2975 "../parser/parser.tab.c"
     break;
 
   case 121: /* primary: T_DECIMAL_LITERAL  */
-#line 919 "parser.y"
+#line 955 "../parser/parser.y"
     {
         (yyval.node) = new Node("DecimalLiteral", (yyvsp[0].fval), (yylsp[0]).first_line);
     }
-#line 2947 "parser.tab.c"
+#line 2983 "../parser/parser.tab.c"
     break;
 
   case 122: /* primary: T_STRING_LITERAL  */
-#line 923 "parser.y"
+#line 959 "../parser/parser.y"
     {
         std::string value = decodeQuotedLiteral((yyvsp[0].sval));
         (yyval.node) = new Node("StringLiteral", value, (yylsp[0]).first_line);
         free((yyvsp[0].sval));
     }
-#line 2957 "parser.tab.c"
+#line 2993 "../parser/parser.tab.c"
     break;
 
   case 123: /* primary: T_CHARACTER_LITERAL  */
-#line 929 "parser.y"
+#line 965 "../parser/parser.y"
     {
         char value = decodeCharacterLiteral((yyvsp[0].sval));
         (yyval.node) = new Node("CharacterLiteral", value, (yylsp[0]).first_line);
         free((yyvsp[0].sval));
     }
-#line 2967 "parser.tab.c"
+#line 3003 "../parser/parser.tab.c"
     break;
 
   case 124: /* primary: T_TRUE  */
-#line 935 "parser.y"
+#line 971 "../parser/parser.y"
     {
         (yyval.node) = new Node("BooleanLiteral", true, (yylsp[0]).first_line);
     }
-#line 2975 "parser.tab.c"
+#line 3011 "../parser/parser.tab.c"
     break;
 
   case 125: /* primary: T_FALSE  */
-#line 939 "parser.y"
+#line 975 "../parser/parser.y"
     {
         (yyval.node) = new Node("BooleanLiteral", false, (yylsp[0]).first_line);
     }
-#line 2983 "parser.tab.c"
+#line 3019 "../parser/parser.tab.c"
     break;
 
   case 126: /* primary: T_LPAREN expression T_RPAREN  */
-#line 943 "parser.y"
+#line 979 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-1].node);
     }
-#line 2991 "parser.tab.c"
+#line 3027 "../parser/parser.tab.c"
     break;
 
   case 127: /* argument_list_opt: argument_list  */
-#line 950 "parser.y"
+#line 986 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[0].node);
     }
-#line 2999 "parser.tab.c"
+#line 3035 "../parser/parser.tab.c"
     break;
 
   case 128: /* argument_list_opt: empty  */
-#line 954 "parser.y"
+#line 990 "../parser/parser.y"
     {
         (yyval.node) = new Node("ArgumentList", (yylsp[0]).first_line);
     }
-#line 3007 "parser.tab.c"
+#line 3043 "../parser/parser.tab.c"
     break;
 
   case 129: /* argument_list: expression  */
-#line 961 "parser.y"
+#line 997 "../parser/parser.y"
     {
         (yyval.node) = new Node("ArgumentList", (yylsp[0]).first_line);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 3016 "parser.tab.c"
+#line 3052 "../parser/parser.tab.c"
     break;
 
   case 130: /* argument_list: argument_list T_COMMA expression  */
-#line 966 "parser.y"
+#line 1002 "../parser/parser.y"
     {
         (yyval.node) = (yyvsp[-2].node);
         (yyval.node)->addChild((yyvsp[0].node));
     }
-#line 3025 "parser.tab.c"
+#line 3061 "../parser/parser.tab.c"
     break;
 
 
-#line 3029 "parser.tab.c"
+#line 3065 "../parser/parser.tab.c"
 
       default: break;
     }
@@ -3254,7 +3290,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 975 "parser.y"
+#line 1011 "../parser/parser.y"
 
 
 int yyerror(const char *s) {
