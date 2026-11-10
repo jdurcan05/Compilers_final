@@ -35,12 +35,17 @@ SymbolTable::~SymbolTable(){
 }
 
 void SymbolTable::insertSymbol(const std::string& scope, int line, Symbol* symbol){
+    if(symbolTable.find(scope) != symbolTable.end()){
+        Error::semantic("Function '" + symbol->getName() + "' already exists.", symbol->getLine());
+        delete symbol;
+        return;
+    }
     symbolTable[scope].push_back(symbol);
 }
 
 void SymbolTable::insertSymbol(const std::string& scope, Symbol* symbol){
     if(symbolTable.find(scope) == symbolTable.end()){
-        Error::semantic("Symbol '" + symbol->getName() + "' already exists in scope '" + scope + "'.", symbol->getLine());
+        Error::semantic("Scope '" + scope + "' does not exists." , symbol->getLine());
         delete symbol;
         return;
     }
@@ -48,7 +53,7 @@ void SymbolTable::insertSymbol(const std::string& scope, Symbol* symbol){
     auto myScope = symbolTable[scope];
     for(std::size_t i = 0; i<myScope.size(); i++){
         if(myScope[i]->getName() == symbol->getName()){
-            Error::semantic("Symbol name already in scope.", symbol->getLine());
+            Error::semantic("Symbol '" + symbol->getName() + "' already exists in scope '" + scope + "'.", symbol->getLine());
             delete symbol;
             return;
         }

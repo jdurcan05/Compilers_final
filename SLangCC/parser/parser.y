@@ -259,6 +259,7 @@ function_decl:
             else{
                 Error::semantic("Function '" + name + "' already exists." , @1.first_line);
                 while(!symbols.empty()){
+                    delete symbols.front();
                     symbols.pop();
                 }
             }
