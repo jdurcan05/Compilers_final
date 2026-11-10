@@ -398,3 +398,45 @@ bool SemanticAnalyzer::isLiteralKind(const std::string& kind) const {
            kind == "StringLiteral" ||
            kind == "BooleanLiteral";
 }
+
+std::string SemanticAnalyzer::inferLiteralType(Node* expression){
+    const std::string& kind = expression->getKind();
+    if(kind == "IntLiteral"){
+        setExpressionType(expression, "int");
+        return "int";
+    }
+    else if(kind == "DecimalLiteral"){
+        setExpressionType(expression, "double");
+        return "double";
+    }
+    else if(kind == "CharacterLiteral"){
+        setExpressionType(expression, "char");
+        return "char";
+    }
+    else if(kind == "StringLiteral"){
+        setExpressionType(expression, "string");
+        return "string";
+    }
+    else if(kind == "BooleanLiteral"){
+        setExpressionType(expression, "bool");
+        return "bool";
+    }
+    return "";
+}
+
+std::string SemanticAnalyzer::inferParenthesizedExpressionType(Node* expression){
+    auto children = expression->getChildren();
+    if(children == nullptr){
+        Error::semantic("Malformed ast", expression->getLine());
+    }
+
+    Node* child = children[0];
+
+    if(child == nullptr){
+        Error::semantic("Malformed ast", expression->getLine());
+    }
+    std::string type = inferExpressionType(child);
+    setExpressionType(expression, type);
+    return type;
+}
+
