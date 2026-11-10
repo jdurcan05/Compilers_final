@@ -91,6 +91,7 @@ Symbol::Symbol(Node* type, Node* decl){
         this->arraySizeSymbolName = "";
         this->isArray = false;
         this->isFunction = false;
+        this->scope = "";
     }
     else if(kind == "Declarator"){
         Node* node = decl->getChildren()[0]->getChildren()[0];
@@ -122,6 +123,7 @@ Symbol::Symbol(Node* type, Node* decl){
         this->arraySizeSymbolName = "";
         this->isArray = false;
         this->isFunction = false;
+        this->scope = "";
     }
     else if(kind == "ArrayDeclarator"){
         this->isArray = true;
@@ -142,5 +144,59 @@ Symbol::Symbol(Node* type, Node* decl){
         this->boolValue = false;
         this->stringValue = "";
         this->isFunction = false;
+        this->scope = "";
     }
+}
+
+Symbol::~Symbol(){
+    for (int i = 0; i <this->parameters.size(); i++) {
+        delete this->parameters[i];
+    }
+}
+
+std::string Symbol::getName() const{
+    return this->name;
+}
+
+std::string Symbol::getType() const{
+    return this->type;
+}
+
+int Symbol::getIntValue() const{
+    return this->intValue;
+}
+
+void Symbol::updateScope(const std::string& scope){
+    this->scope = scope;
+}
+
+void Symbol::updateArraySizeSymbol(const Symbol* symbol){
+    this->arraySizeSymbol = symbol;
+}
+
+int Symbol::getLine() const{
+    return this->line;
+}
+
+std::string Symbol::getScope() const{
+    return this->scope;
+}
+
+std::string Symbol::getArraySizeSymbolName() const{
+    return this->arraySizeSymbolName;
+}
+
+std::vector<Symbol*> Symbol::getParameters() const{
+    return this->parameters;
+}
+
+bool Symbol::isArraySymbol() const{
+    return this->isArray;
+}
+
+int Symbol::getArraySize() const{
+    if (this->arraySizeSymbol != nullptr) {
+        return this->arraySizeSymbol->getIntValue();
+    }
+    return this->arraySizeValue;
 }
