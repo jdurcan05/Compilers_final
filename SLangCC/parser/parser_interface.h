@@ -9,6 +9,7 @@
 
 #include <cstdio>
 #include "../shared/ast/node.h"
+#include "../shared/symboltable/symbolTable.h"
 
 /** Parser function.
  * 
@@ -21,5 +22,8 @@ extern FILE *yyin;
 
 /** Abstract syntax tree pointer. */
 extern Node *ast;
+
+/** Symbol table shared with the semantic analyzer. */
+extern SymbolTable symbolTable;
 
 #endif // PARSER_INTERFACE_H
