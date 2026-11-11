@@ -440,3 +440,91 @@ std::string SemanticAnalyzer::inferParenthesizedExpressionType(Node* expression)
     return type;
 }
 
+std::string SemanticAnalyzer::inferIdentifierType(Node* expression){
+    std::string name = expression->getStringValue();
+    const Symbol* sym = symbolTable.lookup(currentScope, name, expression->getLine());
+    if(sym == nullptr){
+        Error::semantic("No symbol found", expression->getLine());
+        return "";
+    }
+    std::string type = sym->getType();
+    setExpressionType(expression, type);
+    return type;
+    
+}
+
+std::string SemanticAnalyzer::inferArrayAccessType(Node* expression){
+    auto children = expression->getChildren();
+    std::string name = children[0]->getStringValue();
+    const Symbol* sym = symbolTable.lookup(currentScope, name, expression->getLine());
+    if(sym == nullptr){
+        Error::semantic("Undeclared array: '" + name + "'.", expression->getLine());
+        return "";
+    }
+    std::string type = sym->getType();
+    setExpressionType(expression, type);
+    return type;
+}
+
+std::string SemanticAnalyzer::inferUnaryOpType(Node* expression){
+    Node* operand = expression->getChildren()[0];
+    if(operand == nullptr){
+        Error::semantic("malformed ast", expression->getLine());
+        return "";
+    }
+    std::string type = inferExpressionType(operand);
+    setExpressionType(expression, type);
+    return type;
+}
+
+std::string SemanticAnalyzer::inferBinaryOpType(Node* expression){
+    auto children = expression->getChildren();
+    std::string type1 = inferExpressionType(children[0]);
+    if(type1 == ""){
+        return "";
+    }
+    std::string type2 = inferExpressionType(children[1]);
+    if(type2 == ""){
+        return "";
+    }
+    if(type1 != type2){
+        Error::semantic("Two different types in Binary op", expression->getLine());
+        return "";
+    }
+    else{
+        setExpressionType(expression, type1);
+        return type1;
+    }
+
+}
+
+bool SemanticAnalyzer::isAssignable(const std::string& expected, const std::string& actual) const{
+    if(exprected == actual){
+        return true;
+    }
+    return false;
+}
+
+void SemanticAnalyzer::visitDeclaration(Node* node){
+    auto children = expression->getChildren();
+    std::string decType = children[0]->getStringValue();
+    if(decType == "Declarator"){
+        auto decList = children[1];
+        for(std::size_t i = 0; i <decList.size() i++){
+            std::string type = inferExpressionType(children[1][i]);
+            std::string decType = children[1][i]->getChildren()[0]->getStringValue();
+            if(!isAssignable(type, decType)){
+                reportTypeMismatch(type, decType, expression->getLine());
+            }
+        }
+    }
+    else if(decType == "ArrayDeclarator"){
+        
+    }
+}
+
+
+std::string SemanticAnalyzer::inferCallStatementType(Node* expression){
+
+}
+
