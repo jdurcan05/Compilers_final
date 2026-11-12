@@ -498,7 +498,7 @@ std::string SemanticAnalyzer::inferBinaryOpType(Node* expression){
         return "";
     }
     if(type1 != type2){
-        Error::semantic("Two different types in Binary op", expression->getLine());
+        Error::semantic("Different types of operands can't be used in the binary operation. Left operand type: '" + type1 + "', right operand type: '"+ type2 + "'.", expression->getLine());
         return "";
     }
     else{
@@ -521,19 +521,39 @@ void SemanticAnalyzer::visitDeclaration(Node* node){
     if(decType == "DeclaratorList"){
         decType = children[0]->getStringValue();
         auto decList = children[1]->getChildren();
+
         for(std::size_t i = 0; i <decList.size(); i++){
             std::string type = inferExpressionType(decList[i]->getChildren()[0]->getChildren()[0]);
             // std::string decType = decList[i]->getChildren()[0]->getStringValue();
+            if(type == ""){
+                return;
+            }
             if(!isAssignable(type, decType)){
-                reportTypeMismatch(type, decType, node->getLine());
+                reportTypeMismatch(decType, type, node->getLine());
             }
         }
     }
     else if(decType == "ArrayDeclarator"){
         auto arrList = children[1];
         auto arrChildren = arrList->getChildren();
-        if(inferExpressionType(arrChildren[0]) != "int" || arrChildren[0]->getIntValue() < 1){
-            Error::semantic("Accessor not an positive integer.",node->getLine());
+        std::string accessorType = arrChildren[0]->getKind();
+        inferExpressionType(arrChildren[0]);
+        if(accessorType == "IntLiteral"){
+                    
+            if(arrChildren[0]->getIntValue() < 1){
+                Error::semantic("Array size must be a positive integer.",node->getLine());
+                return;
+            }
+            return;
+        }
+        else if(accessorType == "Identifier"){
+            const Symbol* sym = symbolTable.lookup(currentScope, arrChildren[0]->getStringValue(), node->getLine());
+            if(sym == nullptr || sym->getIntValue() < 1){
+                Error::semantic("Array size identifier must be of type 'int'.",node->getLine());
+            }
+        }
+        else{
+            Error::semantic("Array size identifier must be of type 'int'.",node->getLine());
         }
 
     }
@@ -545,7 +565,22 @@ void SemanticAnalyzer::visitAssignment(Node* node){
         Error::semantic("Malformed Ast", node->getLine());
         return;
     }
-    std::string type1 = symbolTable.lookup(currentScope,children[0]->getChildren()[0]->getStringValue(), node->getLine())->getType();
+    std::string type1;
+    if(children[0]->getKind() == "Identifier"){
+        const Symbol* sym = symbolTable.lookup(currentScope,children[0]->getStringValue(), node->getLine());
+        if(sym == nullptr){
+            Error::semantic("Undeclared identifier: '" + children[0]->getStringValue() + "'.", node->getLine());
+            return;
+        }
+        type1 = sym->getType();
+    }
+    else{
+        const Symbol* sym = symbolTable.lookup(currentScope,children[0]->getChildren()[0]->getStringValue(), node->getLine());
+        if(sym == nullptr){
+            Error::semantic("Undeclared identifier: '" + children[0]->getStringValue() + "'.", node->getLine());
+        }
+        type1 = sym->getType();
+    }
     std::string type2 = inferExpressionType(children[1]);
 
     if(type1 == "" || type2 == ""){
@@ -561,16 +596,14 @@ std::string SemanticAnalyzer::inferCallStatementType(Node* expression){
     auto children = expression->getChildren();
     std::string name = children[0]->getStringValue();
     int nodeLine = expression->getLine();
-    
     if(name == "main"){
         Error::semantic("The 'main' function cannot be called.", nodeLine);
         return "";
     }
-
     const Symbol* func = symbolTable.lookup(name, name, nodeLine);
 
     if(func == nullptr){
-        Error::semantic("No function of that name found", nodeLine);
+        Error::semantic("Undeclared function: '" + name + "'.", nodeLine);
         return "";
     }
 
@@ -578,14 +611,14 @@ std::string SemanticAnalyzer::inferCallStatementType(Node* expression){
     auto params = func->getParameters();
 
     if(params.size() != args.size()){
-        Error::semantic("Incorrect number of arguments", nodeLine);
+        Error::semantic("Argument count mismatch in function call to '" + name + "'. Expected " + std::to_string(params.size()) + " arguments, but got " + std::to_string(args.size()) + ".", nodeLine);
         return "";
     }
 
     for(std::size_t i = 0; i< args.size(); i++){
         std::string type = inferExpressionType(args[i]);
         if(params[i]->getType() != type){
-            Error::semantic("Type of arg does not match type of parameter", nodeLine);
+            Error::semantic("Argument type mismatch in function call to '" + name + "'. Expected type: '" + params[i]->getType() + "', but got type: '" + type + "'.", nodeLine);
         }
     }
 
@@ -607,10 +640,20 @@ void SemanticAnalyzer::visitReturnStatement(Node* node){
         if(currentReturnType == ""){
             Error::semantic("Empty return type on non void function", node->getLine());
         }
+        if(node->getChildren().size() == 0){
+            Error::semantic("Non-void function must return a value in function '" + currentScope + "'.", node->getLine());
+            return;
+        }
         std::string inferredType = inferExpressionType(node->getChildren()[0]);
         if(currentReturnType != inferredType){
             Error::semantic("Return type mismatch. Expected '" + currentReturnType + "', but got '" + inferredType + "'.", node->getLine());
         }
+    }
+    else{
+        if(node->getChildren().size() != 0){
+            Error::semantic("Void function should not return a value in function '" + currentScope + "'.", node->getLine());
+        }
+        
     }
 }
 
