@@ -566,7 +566,7 @@ std::string SemanticAnalyzer::inferCallStatementType(Node* expression){
         return "";
     }
 
-    Symbol* func = symbolTable.lookup(name, name, nodeLine);
+    const Symbol* func = symbolTable.lookup(name, name, nodeLine);
 
     if(func == nullptr){
         Error::semantic("No function of that name found", nodeLine);
@@ -583,19 +583,33 @@ std::string SemanticAnalyzer::inferCallStatementType(Node* expression){
 
     for(std::size_t i; i< args.size(); i++){
         std::string type = inferExpressionType(args[i]);
-        if(params[i].getType() != type){
+        if(params[i]->getType() != type){
             Error::semantic("Type of arg does not match type of parameter", nodeLine);
         }
     }
 
     setExpressionType(expression, func->getType());
-    return fund->getType();
+    return func->getType();
 
 }
 
 void SemanticAnalyzer::visitCallStatement(Node* node){
     if(inferCallStatementType(node) != "void"){
         Error::semantic("Return type must be void", node->getLine());
+    }
+}
+
+void SemanticAnalyzer::visitReturnStatement(Node* node){
+    const Symbol* sym = symbolTable.lookup(currentScope, currentScope, node->getLine());
+    std::string rType = sym->getType();
+    if(rType != "void"){
+        if(currentReturnType == ""){
+            Error::semantic("Empty return type on non void function", node->getLine());
+        }
+        std::string inferredType = inferExpressionType(node);
+        if(currentReturnType != inferredType){
+            Error::semantic("Return type mismatch", node->getLine());
+        }
     }
 }
 
