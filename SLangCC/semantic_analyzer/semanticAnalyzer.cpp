@@ -517,12 +517,13 @@ bool SemanticAnalyzer::isAssignable(const std::string& expected, const std::stri
 
 void SemanticAnalyzer::visitDeclaration(Node* node){
     auto children = node->getChildren();
-    std::string decType = children[0]->getStringValue();
-    if(decType == "Declarator"){
+    std::string decType = children[1]->getKind();
+    if(decType == "DeclaratorList"){
+        decType = children[0]->getStringValue();
         auto decList = children[1]->getChildren();
         for(std::size_t i = 0; i <decList.size(); i++){
-            std::string type = inferExpressionType(decList[i]);
-            std::string decType = decList[i]->getChildren()[0]->getStringValue();
+            std::string type = inferExpressionType(decList[i]->getChildren()[0]->getChildren()[0]);
+            // std::string decType = decList[i]->getChildren()[0]->getStringValue();
             if(!isAssignable(type, decType)){
                 reportTypeMismatch(type, decType, node->getLine());
             }
@@ -544,7 +545,7 @@ void SemanticAnalyzer::visitAssignment(Node* node){
         Error::semantic("Malformed Ast", node->getLine());
         return;
     }
-    std::string type1 = children[0]->getChildren()[0]->getStringValue();
+    std::string type1 = symbolTable.lookup(currentScope,children[0]->getChildren()[0]->getStringValue(), node->getLine())->getType();
     std::string type2 = inferExpressionType(children[1]);
 
     if(type1 == "" || type2 == ""){
@@ -562,7 +563,7 @@ std::string SemanticAnalyzer::inferCallStatementType(Node* expression){
     int nodeLine = expression->getLine();
     
     if(name == "main"){
-        Error::semantic("No calls to main", nodeLine);
+        Error::semantic("The 'main' function cannot be called.", nodeLine);
         return "";
     }
 
@@ -581,7 +582,7 @@ std::string SemanticAnalyzer::inferCallStatementType(Node* expression){
         return "";
     }
 
-    for(std::size_t i; i< args.size(); i++){
+    for(std::size_t i = 0; i< args.size(); i++){
         std::string type = inferExpressionType(args[i]);
         if(params[i]->getType() != type){
             Error::semantic("Type of arg does not match type of parameter", nodeLine);
@@ -595,7 +596,7 @@ std::string SemanticAnalyzer::inferCallStatementType(Node* expression){
 
 void SemanticAnalyzer::visitCallStatement(Node* node){
     if(inferCallStatementType(node) != "void"){
-        Error::semantic("Return type must be void", node->getLine());
+        Error::semantic("Function call used as a statement must have void return type.", node->getLine());
     }
 }
 
@@ -606,9 +607,9 @@ void SemanticAnalyzer::visitReturnStatement(Node* node){
         if(currentReturnType == ""){
             Error::semantic("Empty return type on non void function", node->getLine());
         }
-        std::string inferredType = inferExpressionType(node);
+        std::string inferredType = inferExpressionType(node->getChildren()[0]);
         if(currentReturnType != inferredType){
-            Error::semantic("Return type mismatch", node->getLine());
+            Error::semantic("Return type mismatch. Expected '" + currentReturnType + "', but got '" + inferredType + "'.", node->getLine());
         }
     }
 }

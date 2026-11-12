@@ -220,7 +220,7 @@ external_decl:
     }
     | statement
     {
-        Error::parser("All statements must be inside a function", @1.first_line);
+        Error::semantic("all statements must be inside a function", @1.first_line);
         YYERROR;
     }
     ;
