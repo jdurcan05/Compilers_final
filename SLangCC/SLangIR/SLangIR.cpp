@@ -35,11 +35,102 @@ void SLangIR::visit (Node* node) {
     // otherwise, recursively visit its children.
     if (node->getKind() == "FunctionDeclaration") {
         visitFunctionDeclaration(node);
-    } else {
+    } 
+    else {
         for (Node* child : node->getChildren()) {
             visit(child);
         }
     }
+}
+
+void SLangIR::visitFunctionDeclaration(Node* node){
+    const std::vector<Node*>& children = node->getChildren();
+    const std::string& name = node->getStringValue();
+
+    currentFunction = &program.addFunction(name);
+
+    temporaryCounter = 0;
+    blockCounter = 0;
+
+    emitLabel(newBlock());
+    
+    int params = 0;
+    for(const auto& param : children[1]->getChildren()){
+        std::string type = param->getChildren()[0]->getStringValue();
+        emit("param " + type + " " + param->getStringValue());
+        if(!params){
+            params = 1;
+        }
+    }
+
+    if(params){
+        separateInstructions();
+    }
+
+    visitBlock(children[2]);
+
+    if (children[0]->getStringValue() == "void") {
+        if (!endsInReturn(children[2])) {
+            emit("return");
+        }
+    }
+
+    currentFunction->rebuildCFG();
+    
+}
+
+void SLangIR::visitBlock(Node* node){
+    const std::vector<Node*>& children = node->getChildren()[0]->getChildren();
+
+    for(size_t i = 0; i< children.size(); i++){
+        visitStatement(children[i]);
+    }
+}
+
+void SLangIR::visitStatement(Node *node){
+    if(node->getKind() == "Declaration"){
+        visitDeclaration(node);
+    }
+    
+}
+void SLangIR::visitDeclaration(Node *node){}
+/** Visits a for statement node and generates corresponding IR code. */
+void SLangIR::visitForStatement(Node *node){}
+/** Visits an if statement node and generates corresponding IR code. */
+void SLangIR::visitIfStatement(Node *node){}
+
+/** Visits a return statement node and generates corresponding IR code. */
+std::string SLangIR::expression(Node *node){
+    return "";
+}
+/** Visits a call statement node and generates corresponding IR code. */
+std::string SLangIR::call(Node *node){
+    return "";
+}
+/** Visits an assignment node and generates corresponding IR code. */
+std::string SLangIR::lvalue(Node *node){
+    return "";
+}
+/** Visits an expression node and generates corresponding IR code. */
+std::string SLangIR::literal(Node *node) const{
+    return "";
+}
+/** Visits a unary operator node and generates corresponding IR code. */
+std::string SLangIR::negatedCondition(Node *node){
+    return "";
+};
+
+bool SLangIR::endsInReturn(Node *block){
+    const auto& statements = block->getChildren()[0]->getChildren();
+    if(statements.empty()){
+        return false;
+    }
+    auto& last_child = statements.back();
+
+    if(last_child->getKind() == "ReturnStatement"){
+        return true;
+    }
+    return false;
 }
 
 /** Visits a while statement node and generates corresponding IR code. 
