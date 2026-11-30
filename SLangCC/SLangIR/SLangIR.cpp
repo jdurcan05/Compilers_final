@@ -91,9 +91,33 @@ void SLangIR::visitStatement(Node *node){
     if(node->getKind() == "Declaration"){
         visitDeclaration(node);
     }
-    
+    else if(node->getKind() == "ReturnStatement"){
+        const std::vector<Node*>& children = node->getChildren();
+
+        if(children.size() == 0){
+            emit("return");
+        }
+        else{
+            std::string returner = expression(children[0]);
+            emit("return " + returner);
+        }
+    }
+    else if(node->getKind() == "Block"){
+        visitBlock(node);
+    }
 }
-void SLangIR::visitDeclaration(Node *node){}
+void SLangIR::visitDeclaration(Node *node){
+    const std::vector<Node*>& children = node->getChildren();
+    if(children[1]->getKind() == "DeclaratorList"){
+         const std::vector<Node*>& new_children = children[1]->getChildren();
+        for(size_t i = 0; i< new_children.size(); i++){
+            std::string destination = new_children[i]->getStringValue();
+            const std::vector<Node*>& decChildren = new_children[i]->getChildren();
+            std::string val = literal(decChildren[0]->getChildren()[0]);
+            emit(destination + " = " + val);
+        }
+    }
+}
 /** Visits a for statement node and generates corresponding IR code. */
 void SLangIR::visitForStatement(Node *node){}
 /** Visits an if statement node and generates corresponding IR code. */
@@ -101,6 +125,19 @@ void SLangIR::visitIfStatement(Node *node){}
 
 /** Visits a return statement node and generates corresponding IR code. */
 std::string SLangIR::expression(Node *node){
+    if(node->getKind() == "BinaryOp"){
+        std::string result = newTemporary();
+        std::string stringOp = node->getStringValue();
+        const std::vector<Node*>& children = node->getChildren();
+        std::string left = expression(children[0]);
+        std::string right = expression(children[1]);
+        
+        emit(result + " = " + left + " " + stringOp +" "+ right);
+        return result;
+    }
+    else if(node->getKind() == "Identifier"){
+        return node->getStringValue();
+    }
     return "";
 }
 /** Visits a call statement node and generates corresponding IR code. */
@@ -113,6 +150,17 @@ std::string SLangIR::lvalue(Node *node){
 }
 /** Visits an expression node and generates corresponding IR code. */
 std::string SLangIR::literal(Node *node) const{
+    if (node->getKind() == "StringLiteral") {
+        return quote(node->getStringValue(), '"');
+    }
+    if (node->getKind() == "CharacterLiteral") {
+        return quote(std::string(1, node->getCharValue()), '\'');
+    }
+    if (node->getKind() == "IntLiteral" ||
+        node->getKind() == "DecimalLiteral" ||
+        node->getKind() == "BooleanLiteral") {
+        return node->valueAsString();
+    }
     return "";
 }
 /** Visits a unary operator node and generates corresponding IR code. */
