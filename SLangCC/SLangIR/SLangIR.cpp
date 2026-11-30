@@ -105,15 +105,19 @@ void SLangIR::visitStatement(Node *node){
     else if(node->getKind() == "Block"){
         visitBlock(node);
     }
+    else if(node->getKind() == "PrintStatement"){
+        std::string num_args = call(node);
+        emit("call print, " + num_args);
+    }
 }
 void SLangIR::visitDeclaration(Node *node){
     const std::vector<Node*>& children = node->getChildren();
     if(children[1]->getKind() == "DeclaratorList"){
-         const std::vector<Node*>& new_children = children[1]->getChildren();
+        const std::vector<Node*>& new_children = children[1]->getChildren();
         for(size_t i = 0; i< new_children.size(); i++){
             std::string destination = new_children[i]->getStringValue();
             const std::vector<Node*>& decChildren = new_children[i]->getChildren();
-            std::string val = literal(decChildren[0]->getChildren()[0]);
+            std::string val = expression(decChildren[0]->getChildren()[0]);
             emit(destination + " = " + val);
         }
     }
@@ -126,11 +130,11 @@ void SLangIR::visitIfStatement(Node *node){}
 /** Visits a return statement node and generates corresponding IR code. */
 std::string SLangIR::expression(Node *node){
     if(node->getKind() == "BinaryOp"){
-        std::string result = newTemporary();
         std::string stringOp = node->getStringValue();
         const std::vector<Node*>& children = node->getChildren();
         std::string left = expression(children[0]);
         std::string right = expression(children[1]);
+        std::string result = newTemporary();
         
         emit(result + " = " + left + " " + stringOp +" "+ right);
         return result;
@@ -138,11 +142,23 @@ std::string SLangIR::expression(Node *node){
     else if(node->getKind() == "Identifier"){
         return node->getStringValue();
     }
+    else if(isLiteral(node)){
+        return literal(node);
+    }
     return "";
 }
 /** Visits a call statement node and generates corresponding IR code. */
 std::string SLangIR::call(Node *node){
-    return "";
+    if(node->getKind() == "PrintStatement"){
+        const std::vector<Node*>& children = node->getChildren();
+        size_t num_args = children.size();
+        for(size_t i = 0; i< num_args; i++){
+            
+        }
+
+        return std::to_string(num_args);
+    }
+    
 }
 /** Visits an assignment node and generates corresponding IR code. */
 std::string SLangIR::lvalue(Node *node){
