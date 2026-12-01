@@ -173,6 +173,88 @@ void SLangIR::visitStatement(Node *node){
     else if(node->getKind() == "CallStatement"){
         emit(call(node));
     }
+    else if(node->getKind() == "IfStatement"){
+
+        int done = newBlock();
+        bool else_clause = 0;
+        int if_cond = newBlock();
+        int else_block;
+        bool else_if_cond;
+        std::vector<int> conds;
+        std::vector<int> blocks;
+        std::vector<Node*> else_ifs;
+
+        const std::vector<Node*>& children = node->getChildren();
+
+        for(size_t i = 2; i< children.size(); i++){
+            if(children[i]->getKind() == "ElseIfList"){
+                else_if_cond = 1;
+                else_ifs = children[i]->getChildren();
+                for(size_t i = 0; i< else_ifs.size(); i++){
+                    conds.push_back(newBlock());
+                    blocks.push_back(newBlock());
+                }
+            }
+            if(children[i]->getKind() == "ElseClause"){
+                else_clause = 1;
+                else_block = newBlock();
+            }
+        }
+
+        std::string condition = negatedCondition(children[0]);
+
+        if(else_if_cond){
+            emit("if " + condition + " goto B" + std::to_string(conds[0]));
+        }
+        else if(else_clause){
+            emit("if " + condition + " goto B" + std::to_string(else_block));
+        }
+        else{
+            emit("if " + condition + " goto B" + std::to_string(done));
+        }
+        
+        emitLabel(if_cond);
+        visitBlock(children[1]);
+        if (!currentBlockIsTerminated()) {
+            emit("goto B" + std::to_string(done));
+        }
+        
+
+
+        for(size_t i = 2; i< children.size(); i++){
+            if(children[i]->getKind() == "ElseIfList"){
+                for(size_t i = 0; i<blocks.size();i++){
+                    emitLabel(conds[i]);
+                    std::string result = negatedCondition(else_ifs[i]->getChildren()[0]);
+                    if((i+1) == blocks.size()){
+                        emit("if " + result + " goto B" + std::to_string(else_block));
+                    }
+                    else{
+                        emit("if " + result + " goto B" + std::to_string(conds[i+1]));
+                    }
+                    emitLabel(blocks[i]);
+                    visitBlock(else_ifs[i]->getChildren()[1]);
+                    if (!currentBlockIsTerminated()) {
+                        emit("goto B" + std::to_string(done));
+                    }
+                    
+                }
+            }
+            if(children[i]->getKind() == "ElseClause"){
+                emitLabel(else_block);
+                visitStatement(children[i]);
+            }
+            
+        }
+
+        emitLabel(done);
+    }
+    else if(node->getKind() == "ElseClause"){
+        visitBlock(node->getChildren()[0]);
+    }
+    else if(node->getKind() == "WhileStatement"){
+        visitWhileStatement(node);
+    }
 }
 void SLangIR::visitDeclaration(Node *node){
     const std::vector<Node*>& children = node->getChildren();
@@ -302,6 +384,45 @@ std::string SLangIR::literal(Node *node) const{
 }
 /** Visits a unary operator node and generates corresponding IR code. */
 std::string SLangIR::negatedCondition(Node *node){
+    if(node->getKind() == "BinaryOp"){
+        std::string op = node->getStringValue();
+        bool booleanVals;
+        std::string finalResult;
+        if(op == ">"){
+            op = "<=";
+        }
+        else if(op == "<"){
+            op = ">=";
+        }
+        else if(op == ">="){
+            op = "<";
+        }
+        else if(op == "<="){
+            op = ">";
+        }
+        else if(op == "!="){
+            op = "==";
+        }
+        else if(op == "=="){
+            op = "!=";
+        }
+        else if(op == "&&" || op == "||"){
+            finalResult = newTemporary();
+            booleanVals = 1;
+        }
+        const std::vector<Node*>& children = node->getChildren();
+        std::string left = expression(children[0]);
+        std::string right = expression(children[1]);
+        std::string result = newTemporary();
+        
+        emit(result + " = " + left + " " + op +" "+ right);
+        if(booleanVals){
+            emit(finalResult + " = !" +result );
+            result = finalResult;
+        }
+        return result;
+    }
+
     return "";
 };
 
