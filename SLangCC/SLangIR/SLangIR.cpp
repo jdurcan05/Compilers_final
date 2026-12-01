@@ -108,6 +108,7 @@ void SLangIR::visitStatement(Node *node){
     else if(node->getKind() == "PrintStatement"){
         const std::vector<Node*>& children = node->getChildren()[0]->getChildren();
         if(children.size() == 0){
+            emit("PRINTED WITH VOID. GOOD?");
             return;
         }
         std::vector<std::string> expressions;
@@ -123,16 +124,22 @@ void SLangIR::visitStatement(Node *node){
         emit("arg " + next_temp);
         emit("call print, 1");
     }
+    else if(node->getKind() == "ExitStatement"){
+        const std::vector<Node*>& children = node->getChildren()[0]->getChildren();
+        if(children.size() == 0){
+            emit("call exit, 0");
+            return;
+        }
+        else{
+            emit("call exit, " + expression(children[0]));
+        }
+    }
     else if(node->getKind() == "Assignment"){
         const std::vector<Node*>& children = node->getChildren();
        
         std::string val = expression(children[1]);
-        if(children[1]->getKind() == "Identifier"){
-            std::string temp = newTemporary();
-            emit(temp + " = " + val);
-            val = temp;
-        }
-        else if(children[1]->getKind() == "ArrayAccess"){
+        if(children[1]->getKind() == "ArrayAccess" || children[1]->getKind() == "Identifier"
+            || children[1]->getKind() == "CallStatement"){
             val = expression(children[1]);
             std::string temp = newTemporary();
             emit(temp + " = " + val);
@@ -165,7 +172,7 @@ void SLangIR::visitStatement(Node *node){
 
     }
     else if(node->getKind() == "CallStatement"){
-        call(node);
+        emit(call(node));
     }
 }
 void SLangIR::visitDeclaration(Node *node){
@@ -176,6 +183,11 @@ void SLangIR::visitDeclaration(Node *node){
             std::string destination = new_children[i]->getStringValue();
             const std::vector<Node*>& decChildren = new_children[i]->getChildren();
             std::string val = expression(decChildren[0]->getChildren()[0]);
+            if(decChildren[0]->getChildren()[0]->getKind() == "CallStatement"){
+                std::string temp = newTemporary();
+                emit(temp + " = " + val);
+                val = temp;
+            }
             emit(destination + " = " + val);
         }
     }
@@ -228,6 +240,9 @@ std::string SLangIR::expression(Node *node){
         const std::vector<Node*>& children = node->getChildren();
         return children[0]->getStringValue() + "[" + expression(children[1]) + "]";
     }
+    else if(node->getKind() == "CallStatement"){
+        return call(node);
+    }
     
     return "";
 }
@@ -235,12 +250,25 @@ std::string SLangIR::expression(Node *node){
 std::string SLangIR::call(Node *node){
     const std::vector<Node*>& children = node->getChildren();
     const std::vector<Node*>& arg_children = children[1]->getChildren();
+    std::vector<std::string> expressions;
 
-    for(size_t i = 0; i< children.size(); i++){
-        expressions.push_back(expression(children[i]));
+    for(size_t i = 0; i< arg_children.size(); i++){
+        std::string val = expression(arg_children[i]);
+        
+        if(arg_children[i]->getKind() == "CallStatement"){
+            std::string temp = newTemporary();
+            emit(temp + " = " + val);
+            val = temp;
+        }
+        expressions.push_back(val);
+        
     }
 
-    return "";
+    for(size_t i = 0; i< arg_children.size(); i++){
+        emit("arg " + expressions[i]);
+    }
+
+    return "call " + expression(children[0]) +", "+ std::to_string(arg_children.size());
     
 }
 /** Visits an assignment node and generates corresponding IR code. */
