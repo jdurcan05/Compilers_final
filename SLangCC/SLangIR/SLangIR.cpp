@@ -138,21 +138,20 @@ void SLangIR::visitStatement(Node *node){
         const std::vector<Node*>& children = node->getChildren();
        
         std::string val = expression(children[1]);
-        if(children[1]->getKind() == "ArrayAccess" || children[1]->getKind() == "Identifier"
-            || children[1]->getKind() == "CallStatement"){
+        if(children[1]->getKind() == "Identifier" || children[1]->getKind() == "CallStatement"){
             val = expression(children[1]);
             std::string temp = newTemporary();
             emit(temp + " = " + val);
             val = temp;
         }
-        emit(expression(children[0]) + " = " + val);
+        emit(lvalue(children[0]) + " = " + val);
         
     }
     else if(node->getKind() == "CompoundAssignment"){
         const std::vector<Node*>& children = node->getChildren();
         std::string op = node->getStringValue();
         op = op.front();
-        std::string target = expression(children[0]);
+        std::string target = lvalue(children[0]);
         std::string val = expression(children[1]);
         std::string result = newTemporary();
 
@@ -223,7 +222,7 @@ std::string SLangIR::expression(Node *node){
          node->getKind() == "inttochar" ||
          node->getKind() == "chartoint"){
         
-        std::string val = expression(node->getChildren()[0]);
+        std::string val = lvalue(node->getChildren()[0]);
         std::string result = newTemporary();
         emit(result + " = " + node->getKind() + " " + val);
         return result;
@@ -238,7 +237,11 @@ std::string SLangIR::expression(Node *node){
     }
     else if (node->getKind() == "ArrayAccess"){
         const std::vector<Node*>& children = node->getChildren();
-        return children[0]->getStringValue() + "[" + expression(children[1]) + "]";
+        std::string val = children[0]->getStringValue() + "[" + expression(children[1]) + "]";
+        std::string temp = newTemporary();
+        emit(temp + " = " + val);
+        val = temp;
+        return val;
     }
     else if(node->getKind() == "CallStatement"){
         return call(node);
@@ -273,6 +276,13 @@ std::string SLangIR::call(Node *node){
 }
 /** Visits an assignment node and generates corresponding IR code. */
 std::string SLangIR::lvalue(Node *node){
+    if(node->getKind() == "Identifier"){
+        return node->getStringValue();
+    }
+    else if(node->getKind() == "ArrayAccess"){
+        const std::vector<Node*>& children = node->getChildren();
+        return children[0]->getStringValue() + "[" + expression(children[1]) + "]";
+    }
     return "";
 }
 /** Visits an expression node and generates corresponding IR code. */
