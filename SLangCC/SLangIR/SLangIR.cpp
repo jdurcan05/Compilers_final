@@ -91,17 +91,6 @@ void SLangIR::visitStatement(Node *node){
     if(node->getKind() == "Declaration"){
         visitDeclaration(node);
     }
-    else if(node->getKind() == "ReturnStatement"){
-        const std::vector<Node*>& children = node->getChildren();
-
-        if(children.size() == 0){
-            emit("return");
-        }
-        else{
-            std::string returner = expression(children[0]);
-            emit("return " + returner);
-        }
-    }
     else if(node->getKind() == "Block"){
         visitBlock(node);
     }
@@ -138,7 +127,7 @@ void SLangIR::visitStatement(Node *node){
         const std::vector<Node*>& children = node->getChildren();
        
         std::string val = expression(children[1]);
-        if(children[1]->getKind() == "Identifier" || children[1]->getKind() == "CallStatement"){
+        if(children[1]->getKind() == "Identifier"){
             val = expression(children[1]);
             std::string temp = newTemporary();
             emit(temp + " = " + val);
@@ -255,6 +244,25 @@ void SLangIR::visitStatement(Node *node){
     else if(node->getKind() == "WhileStatement"){
         visitWhileStatement(node);
     }
+    else if(node->getKind() == "ReturnStatement"){
+        const std::vector<Node*>& children = node->getChildren();
+        if(children.size() == 0){
+            emit("return");
+            return;
+        }
+        std::string result = newTemporary();
+        emit(result + " = " + expression(children[0]));
+        emit("return " + result);
+    }
+    else if(node->getKind() == "BreakStatement"){
+        emit("goto B" + std::to_string(loops.back().second));
+    }
+    else if(node->getKind() == "ContinueStatement"){
+        emit("goto B" + std::to_string(loops.back().first));
+    }
+    else if(node->getKind() == "ForStatement"){
+        visitForStatement(node);
+    }
 }
 void SLangIR::visitDeclaration(Node *node){
     const std::vector<Node*>& children = node->getChildren();
@@ -264,11 +272,6 @@ void SLangIR::visitDeclaration(Node *node){
             std::string destination = new_children[i]->getStringValue();
             const std::vector<Node*>& decChildren = new_children[i]->getChildren();
             std::string val = expression(decChildren[0]->getChildren()[0]);
-            if(decChildren[0]->getChildren()[0]->getKind() == "CallStatement"){
-                std::string temp = newTemporary();
-                emit(temp + " = " + val);
-                val = temp;
-            }
             emit(destination + " = " + val);
         }
     }
@@ -326,7 +329,10 @@ std::string SLangIR::expression(Node *node){
         return val;
     }
     else if(node->getKind() == "CallStatement"){
-        return call(node);
+        std::string call_stat = call(node);
+        std::string result = newTemporary();
+        emit(result + " = " + call_stat);
+        return result;
     }
     
     return "";
@@ -339,12 +345,6 @@ std::string SLangIR::call(Node *node){
 
     for(size_t i = 0; i< arg_children.size(); i++){
         std::string val = expression(arg_children[i]);
-        
-        if(arg_children[i]->getKind() == "CallStatement"){
-            std::string temp = newTemporary();
-            emit(temp + " = " + val);
-            val = temp;
-        }
         expressions.push_back(val);
         
     }
@@ -420,6 +420,18 @@ std::string SLangIR::negatedCondition(Node *node){
             emit(finalResult + " = !" +result );
             result = finalResult;
         }
+        return result;
+    }
+    else if(node->getKind() == "Identifier"){
+        std::string result = newTemporary();
+        std::string ident = node->getStringValue();
+        emit(result + " = !" + ident);
+        return result;
+    }
+    else if(node->getKind() == "BooleanLiteral"){
+        std::string result = newTemporary();
+        std::string ident = node->valueAsString();
+        emit(result + " = !" + ident);
         return result;
     }
 
