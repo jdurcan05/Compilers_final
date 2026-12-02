@@ -263,6 +263,9 @@ void SLangIR::visitStatement(Node *node){
     else if(node->getKind() == "ForStatement"){
         visitForStatement(node);
     }
+    else{
+        emit(node->getKind());
+    }
 }
 void SLangIR::visitDeclaration(Node *node){
     const std::vector<Node*>& children = node->getChildren();
@@ -277,7 +280,46 @@ void SLangIR::visitDeclaration(Node *node){
     }
 }
 /** Visits a for statement node and generates corresponding IR code. */
-void SLangIR::visitForStatement(Node *node){}
+void SLangIR::visitForStatement(Node *node){
+    const std::vector<Node*>& children = node->getChildren();
+
+    int update = 0;
+    int condition = newBlock();
+    int body = newBlock();
+    if(children[2]->getChildren().size() != 0){
+        update = newBlock();
+    }
+    int done = newBlock();
+
+    if(children[0]->getChildren().size() != 0){
+        Node* noder = children[0]->getChildren()[0];
+        visitStatement(noder);
+        
+        emitLabel(condition);
+    }
+    if(children[1]->getChildren().size() != 0){
+        Node* noder = children[1]->getChildren()[0];
+        std::string temp = negatedCondition(noder);
+        emit("if " + temp + " goto B" + std::to_string(done));
+        emitLabel(body);
+    }
+    visitBlock(children[3]);
+    if(update){
+        emit("goto B" + std::to_string(update));
+    }
+    else{
+        emit("goto B" + std::to_string(body));
+    }
+    if(children[2]->getChildren().size() != 0){
+        emitLabel(update);
+        Node* noder = children[2]->getChildren()[0];
+        visitStatement(noder);
+        emit("goto B" + std::to_string(condition));
+    }
+    emitLabel(done);
+
+    loops.push_back({condition, done});
+}
 /** Visits an if statement node and generates corresponding IR code. */
 void SLangIR::visitIfStatement(Node *node){}
 
