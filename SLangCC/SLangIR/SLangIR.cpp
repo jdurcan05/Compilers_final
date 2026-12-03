@@ -250,9 +250,16 @@ void SLangIR::visitStatement(Node *node){
             emit("return");
             return;
         }
-        std::string result = newTemporary();
-        emit(result + " = " + expression(children[0]));
-        emit("return " + result);
+        
+        std::string value = expression(children[0]);
+
+        if (children[0]->getKind() == "Identifier") {
+            std::string temp = newTemporary();
+            emit(temp + " = " + value);
+            value = temp;
+        }
+
+        emit("return " + value);
     }
     else if(node->getKind() == "BreakStatement"){
         emit("goto B" + std::to_string(loops.back().second));
@@ -406,6 +413,9 @@ std::string SLangIR::lvalue(Node *node){
     else if(node->getKind() == "ArrayAccess"){
         const std::vector<Node*>& children = node->getChildren();
         return children[0]->getStringValue() + "[" + expression(children[1]) + "]";
+    }
+    else if(isLiteral(node)){
+        return literal(node);
     }
     return "";
 }
